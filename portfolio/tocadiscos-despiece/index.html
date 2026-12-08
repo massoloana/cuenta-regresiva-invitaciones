@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Despiece de tocadiscos</title>
-<meta name="claude:search" content="Animación de vista explosionada de un tocadiscos dibujado como ilustración técnica de manual: línea negra sobre papel blanco, grises planos y ejes punteados. Las piezas se separan hacia arriba y hacia abajo, el brazo se abre hacia un costado y cada pieza muestra su nombre en español con una línea punteada, como en una lámina de despiece. Al irse los nombres se vuelve a armar en cámara lenta mientras la vista se acerca; funciona en bucle y se puede recorrer arrastrando.">
+<meta name="claude:search" content="Animación de vista explosionada de un tocadiscos dibujado como ilustración técnica de manual: línea negra sobre papel blanco, grises planos y ejes punteados. Las piezas se separan hacia arriba y hacia abajo, el brazo se abre hacia un costado y cada pieza muestra su nombre en español con una línea punteada, como en una lámina de despiece. Al irse los nombres se vuelve a armar en cámara lenta mientras la vista se acerca, cae un disco de 45 y el tocadiscos lo toca; funciona en bucle y se puede recorrer arrastrando.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE  hushed technical plate from a service manual, no words at all
@@ -22,6 +22,7 @@ html,body{margin:0;height:100%;background:var(--paper);overflow:hidden}
 .ctl{position:absolute;right:max(16px,3vw);bottom:max(16px,3vh);display:flex;align-items:center;gap:14px}
 button{width:44px;height:44px;border-radius:50%;border:1.4px solid var(--ink);background:var(--paper);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+body.rec .ctl{display:none}
 input[type=range]{-webkit-appearance:none;appearance:none;width:clamp(90px,18vw,180px);height:44px;background:transparent;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:1.4px;background:var(--ink)}
 input[type=range]::-moz-range-track{height:1.4px;background:var(--ink)}
@@ -31,7 +32,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 </head>
 <body>
 <svg id="art" viewBox="-300 -462 600 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-  <g id="cam"><g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g></g><g id="lab"></g>
+  <defs><pattern id="hx" patternUnits="userSpaceOnUse" width="3.2" height="3.2" patternTransform="rotate(45)"><rect width="3.2" height="3.2" fill="#fff"/><line x1="0" y1="0" x2="0" y2="3.2" stroke="#161616" stroke-width=".7"/></pattern></defs><g id="cam"><g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g></g><g id="lab"></g>
 </svg>
 <div class="ctl">
   <input id="prog" type="range" min="0" max="1000" value="0" aria-label="Despiece">
@@ -70,7 +71,7 @@ function cyl(u,v,z0,z1,R,o={}){
 const rr=(u0,v0,u1,v1,r,n=5)=>{const pts=[];const cs=[[u1-r,v1-r,0],[u0+r,v1-r,90],[u0+r,v0+r,180],[u1-r,v0+r,270]];
   cs.forEach(([cu,cv,a0])=>{for(let i=0;i<=n;i++){const a=(a0+i*90/n)*Math.PI/180;pts.push([cu+r*Math.cos(a),cv+r*Math.sin(a)]);}});return pts;};
 const slot=(a,b,w)=>`<path d="M${f(a[0])},${f(a[1])}L${f(b[0])},${f(b[1])}" stroke="${INK}" stroke-width="${w+2.2}" stroke-linecap="round"/><path d="M${f(a[0])},${f(a[1])}L${f(b[0])},${f(b[1])}" stroke="${G3}" stroke-width="${w}" stroke-linecap="round"/>`;
-const hole=(u,v,R,fill=G3)=>{const [x,y]=P(u,v,0);return `<path d="${ellD(x,y,R,k*R)}" fill="${fill}" stroke="${INK}" stroke-width=".8"/>`;};
+const hole=(u,v,R,fill=G3,z=0)=>{const [x,y]=P(u,v,z);return `<path d="${ellD(x,y,R,k*R)}" fill="${fill}" stroke="${INK}" stroke-width=".8"/>`;};
 
 // key positions in plan
 const C=[-55,-5];                 // platter centre
@@ -98,9 +99,36 @@ const plinth=(()=>{
 const screw=(u,v)=>{const [x,y]=P(u,v,0);return `<g class="shaft">`+[2,4.5,7,9.5].map(t=>ln([x-1.8,y+t],[x+1.8,y+t+1],.6)).join('')+ln([x,y],[x,y+11],2.4)+`</g>`+cyl(u,v,0,3,4.4,{sw:.8})+ln([x-3,y-3.5],[x+3,y-2.5],.8);};
 const spring=(u,v,z0,z1,R)=>{const pts=[];for(let i=0;i<=8;i++){const [x,y]=P(u,v,z0+(z1-z0)*i/8);pts.push([x+(i%2?R:-R),y]);}return `<path d="M${pts.map(p=>f(p[0])+','+f(p[1])).join('L')}" fill="none" stroke="${INK}" stroke-width="1"/>`;};
 
-// tonearm, headshell, cartridge and counterweight, built for any arm direction A (the arm swings open as it rises)
+const D2R=Math.PI/180;
+const facing=t=>Math.sin(t+th)>0;
+// a disc that can open a wedge cut, like the cut-away platter and mat of the service-manual plate
+function disc(o,wedge){
+  const {cu,cv,z0,z1,R,rIn}=o,sw=o.sw||1.1;
+  const pt=(r,t,z)=>P(cu+r*Math.cos(t),cv+r*Math.sin(t),z);
+  const full=wedge<.4,W0=8*D2R;
+  const A0=full?0:W0+wedge*D2R,A1=full?2*Math.PI:W0+2*Math.PI;
+  const inA=t=>{while(t<A0)t+=2*Math.PI;while(t>A0+2*Math.PI)t-=2*Math.PI;return t<=A1?t:null;};
+  const angs=[];const N=Math.ceil((A1-A0)/(2*D2R));for(let i=0;i<=N;i++)angs.push(A0+(A1-A0)*i/N);
+  [-th,Math.PI-th].forEach(b=>{const t=inA(b);if(t!==null)angs.push(t);});
+  angs.sort((x,y)=>x-y);
+  let h='',run=[];const runs=[];
+  angs.forEach(t=>{if(Math.sin(t+th)>-1e-9)run.push(t);else if(run.length){runs.push(run);run=[];}});
+  if(run.length)runs.push(run);
+  runs.forEach(r=>{if(r.length>1)h+=`<path d="${poly(r.map(t=>pt(R,t,z1)).concat(r.map(t=>pt(R,t,z0)).reverse()))}" fill="${o.side}" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"/>`;});
+  if(o.hatch)[.5,.66,.78,.87,.93,.97,-.88,-.95].forEach(q=>{const t=inA(Math.acos(q)-th);if(t!==null)h+=ln(pt(R,t,z1),pt(R,t,z0),.55);});
+  if(!full)[[A0,A0-Math.PI/2],[A1,A1+Math.PI/2]].forEach(([t,nrm])=>{if(facing(nrm))h+=`<path d="${poly(o.prof.map(([r,z])=>pt(r,t,z)))}" fill="${o.cut}" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"/>`;});
+  const arc=(r,z)=>{const n=Math.max(12,Math.ceil((A1-A0)/(3*D2R)));const a=[];for(let i=0;i<=n;i++)a.push(pt(r,A0+(A1-A0)*i/n,z));return a;};
+  const pl=a=>'M'+a.map(p=>f(p[0])+','+f(p[1])).join('L');
+  const [cx,cy]=P(cu,cv,z1);
+  const topD=full?ellD(cx,cy,R,k*R)+(rIn?ellD(cx,cy,rIn,k*rIn):''):poly(arc(R,z1).concat(rIn?arc(rIn,z1).reverse():[[cx,cy]]));
+  h+=`<path d="${topD}" fill="${o.top}" fill-rule="evenodd" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  if(o.decor)h+=o.decor({arc:(r,z)=>full?ellD(...P(cu,cv,z),r,k*r):pl(arc(r,z)),sector:(r,z)=>full?ellD(...P(cu,cv,z),r,k*r):poly(arc(r,z).concat([P(cu,cv,z)])),cutAt:t=>!full&&inA(t)===null});
+  return h;
+}
+
+// tonearm, headshell, cartridge and counterweight, built for any arm direction A
 const tube=(p,q,wd)=>`<path d="M${f(p[0])},${f(p[1])}L${f(q[0])},${f(q[1])}" stroke="${INK}" stroke-width="${wd+2.4}" stroke-linecap="round"/><path d="M${f(p[0])},${f(p[1])}L${f(q[0])},${f(q[1])}" stroke="${W}" stroke-width="${wd}" stroke-linecap="round"/>`;
-const SWING=-38*Math.PI/180;
+const SWING=-38*D2R;
 const rot=(v,t)=>[v[0]*Math.cos(t)-v[1]*Math.sin(t),v[0]*Math.sin(t)+v[1]*Math.cos(t)];
 function geo(A){
   const B=[A[1],-A[0]],H=add(PV,A,al);
@@ -124,40 +152,77 @@ function geo(A){
   return {arm,cw,cart,back:[bx,by],an:{arm:P(PV[0],PV[1],38),cart:P(...add(H,A,14),23),cw:P(CWp[0],CWp[1],42)},lab:{arm:P(...add(PV,A,al*.6),33),cart:P(...add(add(H,B,7),A,14),19),cw:P(CWp[0],CWp[1],55)}};
 }
 let gKey=null,GEO=geo(a);
-const geoAt=t=>{const kk=Math.round(t*300);if(kk!==gKey){gKey=kk;GEO=geo(rot(a,SWING*kk/300));return true;}return false;};
+const geoAt=ang=>{const kk=Math.round(ang*2000);if(kk!==gKey){gKey=kk;GEO=geo(rot(a,kk/2000));return true;}return false;};
+// how far the arm turns from its rest to reach the outer groove of the record
+const PLAY=(()=>{for(let d=0;d<=80;d+=.25){const S=add(PV,rot(a,d*D2R),al+20);if(Math.hypot(S[0]-C[0],S[1]-C[1])<=82)return d*D2R;}return 30*D2R;})();
 
 const fan=[[-138,120]];for(let i=0;i<=10;i++){const t=(-140+i*10)*Math.PI/180;fan.push([-138+36*Math.cos(t),120+36*Math.sin(t)]);}
+const camPl=Array.from({length:40},(_,i)=>{const t=i*9*D2R,d=Math.abs(((i*9-20+540)%360)-180);const r=d<22?32:23;return [PV[0]+r*Math.cos(t),PV[1]+r*Math.sin(t)];});
+const RC=add(PV,a,al-30);
+const restPl=[add(add(RC,a,-5),w,-9),add(add(RC,a,-5),w,9),add(add(RC,a,5),w,9),add(add(RC,a,5),w,-9)];
+const lever=[[146,-52],[162,-58],[178,118],[176,140],[152,142],[148,120]];
 
-// parts: lay = 'u' under the plinth (moves down) or 'o' over it (moves up); o = stagger order; dz = travel; sl = extra slide (screen)
+const platterO={cu:C[0],cv:C[1],z0:4,z1:14,R:125,rIn:4,top:W,side:W,cut:'url(#hx)',hatch:1,
+  prof:[[4,14],[125,14],[125,4],[118,4],[118,11],[16,11],[16,4],[4,4]],
+  decor:({arc,cutAt})=>{const [x,y]=P(C[0],C[1],14);return `<path d="${arc(116,14)}" fill="none" stroke="${INK}" stroke-width=".8"/>`+[0,1,2,3,4,5].map(i=>{const t=i*Math.PI/3+.3;return cutAt(t-th)?'':`<path d="${ellD(x+70*Math.cos(t),y+70*k*Math.sin(t),9,k*9)}" fill="${G1}" stroke="${INK}" stroke-width=".7"/>`;}).join('');}};
+const matO={cu:C[0],cv:C[1],z0:14,z1:18,R:121,rIn:12,top:'#a9a9a9',side:G4,cut:'#848484',sw:1.2,
+  prof:[[12,18],[121,18],[121,14],[12,14]],
+  decor:({arc,sector})=>[111,103,89,74,58].map(R=>`<path d="${arc(R,18)}" fill="none" stroke="#7d7d7d" stroke-width="2"/>`).join('')+`<path d="${sector(40,18)}" fill="${G2}" stroke="${INK}" stroke-width=".7"/><path d="${sector(12,18)}" fill="${G4}" stroke="${INK}" stroke-width=".8"/>`};
+
+// a 45 rpm single that drops on at the end; its label turns with the platter
+function recordSvg(deg){
+  const z1=20,[x,y]=P(C[0],C[1],z1),pp=(r,t)=>P(C[0]+r*Math.cos(t),C[1]+r*Math.sin(t),z1);
+  let h=cyl(C[0],C[1],18,z1,88,{side:'#1b1b1b',top:'#272727',sw:1.1});
+  h+=[84,80,74,66,57,47].map(r=>`<path d="${ellD(x,y,r,k*r)}" fill="none" stroke="#3b3b3b" stroke-width=".8"/>`).join('');
+  const sheen=(b0,b1,r0,r1)=>{const o=[],i=[];for(let j=0;j<=12;j++){const b=(b0+(b1-b0)*j/12)*D2R;o.push([x+r1*Math.cos(b),y+k*r1*Math.sin(b)]);i.push([x+r0*Math.cos(b),y+k*r0*Math.sin(b)]);}return `<path d="${poly(o.concat(i.reverse()))}" fill="#5a5a5a" opacity=".55"/>`;};
+  h+=sheen(198,232,42,84)+sheen(18,52,42,84);
+  h+=`<path d="${ellD(x,y,30,k*30)}" fill="${G1}" stroke="${INK}" stroke-width=".8"/><path d="${ellD(x,y,27,k*27)}" fill="none" stroke="${G3}" stroke-width=".6"/>`;
+  const t=deg*D2R;
+  h+=ln(pp(21,t),pp(28,t),2.2);
+  const ar=[];for(let j=0;j<=10;j++)ar.push(pp(24,t+1.3+j*.1));h+=`<path d="M${ar.map(p=>f(p[0])+','+f(p[1])).join('L')}" fill="none" stroke="${G3}" stroke-width="2.4"/>`;
+  const dt=pp(24,t+Math.PI);h+=`<circle cx="${f(dt[0])}" cy="${f(dt[1])}" r="1.6" fill="${INK}"/>`;
+  h+=`<path d="${ellD(x,y,19,k*19)}" fill="#111" stroke="${INK}" stroke-width=".8"/>`;
+  return h;
+}
+
+// parts: lay = 'u' under the plinth (moves down) or 'o' over it (moves up); o = stagger order; dz = travel
 const parts=[
  {id:'motor',lay:'u',o:1,dz:-235,an:[-125,-95,-80],svg:cyl(-125,-95,-80,-22,24,{hatch:1})+cyl(-125,-95,-22,-17,34,{side:G1})+cyl(-125,-95,-17,-14,4,{})},
+ {id:'iax',lay:'u',o:1.6,dz:-128,an:[-88,-50,-48],svg:cyl(-88,-50,-46,-18,2.5,{})+cyl(-88,-50,-48,-46,6,{side:G1,hole:2.5})},
  {id:'idler',lay:'u',o:2,dz:-185,an:[-88,-50,-36],svg:cyl(-88,-50,-36,-29,21,{side:G4,top:G2,hole:6,holeFill:W})},
  {id:'fbl',lay:'u',o:0,dz:-185,an:[-158,-124,-34],svg:spring(-158,-124,-24,-15,6)+cyl(-158,-124,-34,-24,12,{side:G3,top:G2})},
  {id:'fbr',lay:'u',o:0,dz:-185,an:[158,-124,-34],svg:spring(158,-124,-24,-15,6)+cyl(158,-124,-34,-24,12,{side:G3,top:G2})},
+ {id:'pin',lay:'u',o:1.2,dz:-190,an:[168,40,-60],svg:ln(P(168,40,-56),P(168,40,-15),2.4)+spring(168,40,-48,-20,4.5)+cyl(168,40,-60,-56,5.5,{side:G1})},
+ {id:'sspr',lay:'u',o:.8,dz:-62,an:[-138,120,-33],svg:spring(-138,120,-30,-16,5)+cyl(-138,120,-33,-30,8,{side:G1,hole:3})},
  {id:'fl',lay:'u',o:0,dz:-95,an:[-158,124,-34],svg:spring(-158,124,-24,-15,6)+cyl(-158,124,-34,-24,12,{side:G3,top:G2})},
  {id:'fr',lay:'u',o:0,dz:-95,an:[158,124,-34],svg:spring(158,124,-24,-15,6)+cyl(158,124,-34,-24,12,{side:G3,top:G2})},
  ...[[30,-135],[95,20],[-10,135],[120,135],[-150,10],[-160,-128]].map(([u,v],i)=>({id:'sc'+i,lay:'o',o:.5+i*.25,dz:26+(i%3)*8,an:[u,v,3],svg:screw(u,v),screw:1})),
- {id:'plate',lay:'o',o:1,dz:34,sv:P(52,0),an:[158,50,4],svg:extrude(rr(146,-34,170,138,8,3),0,4,W,G1,1)+hole(158,-15,3,W)+hole(158,120,3,W)},
+ {id:'plate',lay:'o',o:1,dz:34,sv:P(52,0),an:[162,40,4],svg:extrude(lever,0,4,W,G1,1)+hole(156,-42,3,W,4)+hole(164,130,3,W,4)+slot(P(159,-18,4),P(165,52,4),3.5)+[0,1,2,3,4,5,6].map(i=>ln(P(155+i*2.6,92+i*.6,4),P(155+i*2.6,92+i*.6+(i%3?4:7),4),.6)).join('')+extrude(rr(150,-32,161,-16,2,2),4,10,W,G2,.9)},
+ {id:'rest',lay:'o',o:1.4,dz:74,an:[RC[0],RC[1],16],svg:extrude(restPl,0,16,W,G2,1)+ln(P(...add(RC,a,-5),16),P(...add(RC,a,5),16),.9)},
  {id:'lift',lay:'o',o:1.6,dz:62,an:[112,62,26],svg:cyl(112,62,0,26,7,{hatch:1})+cyl(112,62,26,30,10,{side:G1})},
- {id:'ring',lay:'o',o:1.8,dz:40,an:[PV[0],PV[1],8],svg:cyl(PV[0],PV[1],0,8,21,{knurl:22,hole:8,holeFill:G2})},
- {id:'col',lay:'o',o:2.8,dz:100,an:[PV[0],PV[1],16],svg:cyl(PV[0],PV[1],8,16,9,{hatch:1,hole:3})},
- {id:'cart',lay:'o',o:3.6,dz:150,dyn:1,svg:GEO.cart},
- {id:'platter',lay:'o',o:2.4,dz:68,an:[C[0],C[1],14],svg:cyl(C[0],C[1],-36,4,9,{hatch:1})+cyl(C[0],C[1],4,14,125,{hatch:1})+(()=>{const [x,y]=P(C[0],C[1],14);return `<path d="${ellD(x,y,116,k*116)}" fill="none" stroke="${INK}" stroke-width=".8"/>`+[0,1,2,3,4,5].map(i=>{const t=i*Math.PI/3+.3;return `<path d="${ellD(x+70*Math.cos(t),y+70*k*Math.sin(t),9,k*9)}" fill="${G1}" stroke="${INK}" stroke-width=".7"/>`;}).join('');})()},
+ {id:'cam',lay:'o',o:1,dz:26,an:[PV[0],PV[1],2],svg:extrude(camPl,0,2.5,G1,G2,1)+hole(PV[0],PV[1],8,W,2.5)},
+ {id:'spr',lay:'o',o:1.4,dz:50,an:[PV[0],PV[1],12],svg:spring(PV[0],PV[1],2.5,13,9)},
+ {id:'ring',lay:'o',o:1.8,dz:78,an:[PV[0],PV[1],8],svg:cyl(PV[0],PV[1],0,8,21,{knurl:22,hole:8,holeFill:G2})},
+ {id:'col',lay:'o',o:2.6,dz:104,an:[PV[0],PV[1],16],svg:cyl(PV[0],PV[1],8,16,9,{hatch:1,hole:3})},
+ {id:'clip',lay:'o',o:3.2,dz:130,an:[PV[0],PV[1],18],svg:cyl(PV[0],PV[1],16.5,18,7,{side:G2,hole:3.4,holeFill:W})},
+ {id:'cart',lay:'o',o:3.6,dz:160,dyn:1,svg:GEO.cart},
+ {id:'platter',lay:'o',o:2.4,dz:68,an:[C[0],C[1],14],mk:wd=>cyl(C[0],C[1],-36,4,9,{hatch:1})+disc(platterO,wd)},
  {id:'fan',lay:'o',o:1.2,dz:26,an:[-138,120,3],svg:extrude(fan,0,3,W,G1,1)+[0,3,6,9].map(i=>{const t=(-132+i*9)*Math.PI/180;return ln(P(-138+24*Math.cos(t),120+24*Math.sin(t),3),P(-138+32*Math.cos(t),120+32*Math.sin(t),3),.8);}).join('')},
  {id:'knob',lay:'o',o:2.2,dz:58,an:[-138,120,20],svg:cyl(-138,120,3,9,5,{})+cyl(-138,120,9,22,13,{knurl:16})+ln(P(-138,120,22),P(-138+11*Math.cos(-.5),120+11*Math.sin(-.5),22),1.4)},
- {id:'mat',lay:'o',o:4,dz:172,an:[C[0],C[1],18],svg:cyl(C[0],C[1],14,18,121,{side:G4,top:'#a9a9a9',sw:1.2})+(()=>{const [x,y]=P(C[0],C[1],18);return [111,103,89,74,58].map(R=>`<path d="${ellD(x,y,R,k*R)}" fill="none" stroke="#7d7d7d" stroke-width="2"/>`).join('')+`<path d="${ellD(x,y,40,k*40)}" fill="${G2}" stroke="${INK}" stroke-width=".7"/>`+`<path d="${ellD(x,y,12,k*12)}" fill="${G4}" stroke="${INK}" stroke-width=".8"/>`;})()},
+ {id:'mat',lay:'o',o:4,dz:172,an:[C[0],C[1],18],mk:wd=>disc(matO,wd)},
  {id:'washer',lay:'o',o:5,dz:222,an:[C[0],C[1],19],svg:cyl(C[0],C[1],18,19.5,11,{side:G1,hole:3.5})},
  {id:'spindle',lay:'o',o:5.6,dz:258,an:[C[0],C[1],44],svg:cyl(C[0],C[1],14,44,3.2,{side:W})+(()=>{const [x,y]=P(C[0],C[1],44);return `<path d="M${f(x-3.2)},${f(y)}L${f(x)},${f(y-8)}L${f(x+3.2)},${f(y)}Z" fill="${W}" stroke="${INK}" stroke-width="1"/>`;})()},
+ {id:'record',lay:'o',o:0,dz:0,an:[C[0],C[1],20],rec:1,svg:''},
  {id:'adapter',lay:'o',o:6.4,dz:310,an:[C[0],C[1],30],svg:cyl(C[0],C[1],18,31,16,{knurl:20,hole:4})+cyl(C[0],C[1],31,35,8,{side:G1,hole:3.6})},
- {id:'arm',lay:'o',o:4.6,dz:212,dyn:1,svg:GEO.arm},
- {id:'cw',lay:'o',o:5.4,dz:212,sl:62,dyn:1,svg:GEO.cw}
+ {id:'arm',lay:'o',o:4.6,dz:214,dyn:1,svg:GEO.arm},
+ {id:'cw',lay:'o',o:5.4,dz:214,sl:62,dyn:1,svg:GEO.cw}
 ];
 
 const art=document.getElementById('art');
 const L={u:document.getElementById('under'),o:document.getElementById('over'),ul:document.getElementById('ul'),ol:document.getElementById('ol')};
 document.getElementById('base').innerHTML=plinth;
 parts.forEach(p=>{
-  p.g=document.createElementNS('http://www.w3.org/2000/svg','g');p.g.innerHTML=p.svg;L[p.lay].appendChild(p.g);
+  p.g=document.createElementNS('http://www.w3.org/2000/svg','g');p.g.innerHTML=p.mk?p.mk(0):p.svg;p.wk=0;L[p.lay].appendChild(p.g);
   p.sh=p.g.querySelector('.shaft');
   p.a0=p.dyn?GEO.an[p.id]:P(p.an[0],p.an[1],p.an[2]);
   p.ax=document.createElementNS('http://www.w3.org/2000/svg','line');
@@ -167,33 +232,51 @@ parts.forEach(p=>{
 
 const clamp=v=>v<0?0:v>1?1:v;
 const ease=t=>t<.5?4*t*t*t:1-((-2*t+2)**3)/2;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-// timeline: pull back from the close-up, come apart, hold with names, names fade,
-// then a slow-motion reassembly while the camera pushes in, and a held close-up
-const T={back:1.8,open:3.2,hold:3.4,fade:.8,slow:7,close:2.2};
-const T1=T.back,T2=T1+T.open,T3=T2+T.hold,T4=T3+T.fade,T5=T4+T.slow,CYC=T5+T.close;
 const sine=x=>(1-Math.cos(Math.PI*clamp(x)))/2;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// timeline: pull back from the close-up, come apart, hold with names, names fade, slow-motion reassembly
+// while the camera pushes in, then a single drops on, the arm swings over, lowers, and it plays
+const T={back:1.8,open:3.2,hold:3.4,fade:.8,slow:7,settle:.8,drop:1.4,swing:1.8,lower:.6,play:5.5,lift:.5,ret:1.6,away:1};
+const T1=T.back,T2=T1+T.open,T3=T2+T.hold,T4=T3+T.fade,T5=T4+T.slow,T6=T5+T.settle,T7=T6+T.drop,T8=T7+T.swing,T9=T8+T.lower,T10=T9+T.play,T11=T10+T.lift,T12=T11+T.ret,CYC=T12+T.away;
 const seg=t=>t<T1?0:t<T2?(t-T1)/T.open:t<T4?1:t<T5?1-sine((t-T4)/T.slow):0;
 const zoomAt=t=>t<T1?1-sine(t/T1):t<T4?0:t<T5?sine((t-T4)/T.slow):1;   // 0 = wide, 1 = close-up
 const labAt=t=>t<T2?null:t<T3?1:t<T4?1-(t-T3)/T.fade:0;
-let zm=0,lo=null,p=reduced?1:0,playing=!reduced,tc=reduced?0:T5+.01,last=performance.now(),dragging=false;
+const OMEGA=270,RAMP=1.5;   // 45 rpm in degrees per second
+const spinAt=t=>{if(t<=T7)return 0;const u=Math.min(t,T11)-T7;let s=u<RAMP?OMEGA*u*u/(2*RAMP):OMEGA*(u-RAMP/2);if(t>T11){const d=Math.min(t-T11,RAMP);s+=OMEGA*(d-d*d/(2*RAMP));}return s;};
+const finAt=t=>({rec:t<T6?0:t<T7?sine((t-T6)/T.drop):t<T12?1:1-sine((t-T12)/T.away),
+  play:t<T7?0:t<T8?sine((t-T7)/T.swing):t<T11?1:t<T12?1-sine((t-T11)/T.ret):0,
+  low:t<T8?0:t<T9?sine((t-T8)/T.lower):t<T10?1:t<T11?1-sine((t-T10)/T.lift):0,
+  spin:spinAt(t)});
+let zm=0,lo=null,fin={rec:0,play:0,low:0,spin:0},p=reduced?1:0,playing=!reduced,tc=0,last=performance.now(),dragging=false,manual=false,scrub=reduced;
+const setT=t=>{p=seg(t);zm=zoomAt(t);lo=labAt(t);fin=finAt(t);};
+if(!reduced)setT(0);
 const prog=document.getElementById('prog'),playB=document.getElementById('play');
 
 const byId={};parts.forEach(q=>byId[q.id]=q);
 function apply(){
   const armT=ease(clamp((p-byId.arm.o*.045)/.62));
-  if(geoAt(armT))['arm','cart','cw'].forEach(id=>{byId[id].g.innerHTML=GEO[id];byId[id].a0=GEO.an[id];});
+  if(geoAt(SWING*armT+PLAY*fin.play))['arm','cart','cw'].forEach(id=>{byId[id].g.innerHTML=GEO[id];byId[id].a0=GEO.an[id];});
   parts.forEach(q=>{
+    if(q.rec){
+      q.tx=0;q.ty=0;q.ax.setAttribute('opacity','0');
+      if(fin.rec<=0){q.g.setAttribute('display','none');return;}
+      q.g.removeAttribute('display');
+      const key=Math.round(fin.spin*2)%720;if(key!==q.wk||!q.g.firstChild){q.wk=key;q.g.innerHTML=recordSvg(fin.spin);}
+      q.g.setAttribute('transform',`translate(0 ${f(-120*(1-fin.rec))})`);q.g.setAttribute('opacity',f(clamp(fin.rec*2.5)));
+      return;
+    }
     const lt=ease(clamp((p-q.o*.045)/.62));
+    if(q.mk){const wk=Math.round(80*lt*2);if(wk!==q.wk){q.wk=wk;q.g.innerHTML=q.mk(wk/2);}}
     let dx=0,dy=-q.dz*lt;
     if(q.sl){dx+=GEO.back[0]*q.sl*lt;dy+=GEO.back[1]*q.sl*lt;}
     if(q.sv){dx+=q.sv[0]*lt;dy+=q.sv[1]*lt;}
+    if(q.dyn)dy+=4*fin.low;
     q.tx=dx;q.ty=dy;
     q.g.setAttribute('transform',`translate(${f(dx)} ${f(dy)})`);
     if(q.sh)q.sh.setAttribute('opacity',f(clamp(lt*3)));
     const x1=q.a0[0],y1=q.a0[1]+(q.lay==='u'?6:-2);
     q.ax.setAttribute('x1',f(x1));q.ax.setAttribute('y1',f(y1));
-    q.ax.setAttribute('x2',f(q.a0[0]+dx));q.ax.setAttribute('y2',f(q.a0[1]+dy));
+    q.ax.setAttribute('x2',f(q.a0[0]+dx));q.ax.setAttribute('y2',f(q.a0[1]+dy-(q.dyn?4*fin.low:0)));
     q.ax.setAttribute('opacity',f(clamp(lt*2.5)));
   });
   labels();
@@ -211,15 +294,22 @@ const LB=[
  ['fan','Placa del selector',-1,[-168,108,2]],
  [null,'Chasis',-1,[-181,40,-7]],
  ['sc4','Tornillo',-1,[-154,10,2]],
+ ['sspr','Resorte del selector',-1,[-143,120,-24]],
  ['motor','Motor',-1,[-149,-95,-50]],
+ ['iax','Eje de la rueda',-1,[-90.5,-50,-26]],
  ['idler','Rueda de transmisión',-1,[-108,-50,-32]],
  ['cw','Contrapeso',1,'cw'],
  ['arm','Brazo',1,'arm'],
  ['cart','Cápsula',1,'cart'],
+ ['clip','Clip de retención',1,[PV[0]+7,PV[1],17]],
  ['col','Rodamiento del brazo',1,[PV[0]+9,PV[1],12]],
  ['ring','Anillo de ajuste',1,[PV[0]+21,PV[1],4]],
+ ['spr','Resorte',1,[PV[0]+9,PV[1],8]],
+ ['cam','Placa de leva',1,[PV[0]+30,PV[1]+11,1]],
+ ['rest','Apoyabrazo',1,[...add(RC,w,9),8]],
  ['lift','Elevador del brazo',1,[119,62,14]],
- ['plate','Palanca de mando',1,[170,70,2]],
+ ['plate','Palanca de mando',1,[177,100,2]],
+ ['pin','Perno con resorte',1,[172.5,40,-34]],
  ['fr','Pata con resorte',1,[170,124,-29]]
 ];
 const NS='http://www.w3.org/2000/svg',labG=document.getElementById('lab');
@@ -290,21 +380,28 @@ function camera(){
 }
 function frame(ts){
   const dt=Math.min(.05,(ts-last)/1000);last=ts;
-  if(playing){tc=(tc+dt)%CYC;p=seg(tc);zm=zoomAt(tc);lo=labAt(tc);}
-  else{zm+=(0-zm)*Math.min(1,dt*3);lo=null;}
-  apply();camera();requestAnimationFrame(frame);
+  if(!manual){
+    if(playing){tc=(tc+dt)%CYC;setT(tc);}
+    else if(scrub){zm+=(0-zm)*Math.min(1,dt*3);lo=null;fin.rec=Math.max(0,fin.rec-dt*3);fin.play=Math.max(0,fin.play-dt*2);fin.low=Math.max(0,fin.low-dt*4);}
+    apply();camera();
+  }
+  requestAnimationFrame(frame);
 }
+// user scrubbing takes over: the record goes, the arm returns and the camera pulls back
+const takeOver=()=>{stop();scrub=true;};
+// hooks to render the film frame by frame
+window.__td={end:T10,cyc:CYC,seek(t){manual=true;playing=false;setT(t);apply();camera();},video(){document.body.classList.add('rec');}};
 
-playB.addEventListener('click',()=>{playing=!playing;if(playing)tc=p>=1?T2:T1+p*T.open;icon();});
-prog.addEventListener('input',()=>{stop();p=prog.value/1000;});
+playB.addEventListener('click',()=>{playing=!playing;if(playing){scrub=false;tc=p>=1?T2:(p>0?T1+p*T.open:tc);}icon();});
+prog.addEventListener('input',()=>{takeOver();p=prog.value/1000;});
 prog.addEventListener('pointerdown',()=>{dragging=true;});
 addEventListener('pointerup',()=>{dragging=false;});
 let sx=null;
-art.addEventListener('pointerdown',e=>{sx=e.clientX;stop();art.setPointerCapture(e.pointerId);});
+art.addEventListener('pointerdown',e=>{sx=e.clientX;takeOver();art.setPointerCapture(e.pointerId);});
 art.addEventListener('pointermove',e=>{if(sx===null)return;p=clamp(p+(e.clientX-sx)/(art.clientWidth*.55));sx=e.clientX;});
 art.addEventListener('pointerup',()=>{sx=null;});
 art.addEventListener('pointercancel',()=>{sx=null;});
-addEventListener('keydown',e=>{if(e.key===' '&&e.target===document.body){e.preventDefault();playB.click();}if(e.key==='ArrowRight'){stop();p=clamp(p+.05);}if(e.key==='ArrowLeft'){stop();p=clamp(p-.05);}});
+addEventListener('keydown',e=>{if(e.key===' '&&e.target===document.body){e.preventDefault();playB.click();}if(e.key==='ArrowRight'){takeOver();p=clamp(p+.05);}if(e.key==='ArrowLeft'){takeOver();p=clamp(p-.05);}});
 
 icon();
 requestAnimationFrame(frame);

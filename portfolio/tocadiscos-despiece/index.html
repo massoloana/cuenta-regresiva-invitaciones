@@ -242,26 +242,47 @@ const sine=x=>(1-Math.cos(Math.PI*clamp(x)))/2;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // timeline: pull back from the close-up, come apart, hold with names, names fade, slow-motion reassembly
 // while the camera pushes in, then a single drops on, the arm swings over, lowers, and it plays
-const T={back:1.8,open:3.2,hold:3.4,fade:.8,slow:7,settle:.8,drop:1.4,swing:1.8,lower:.6,play:5.5,lift:.5,ret:1.6,away:1};
-const T1=T.back,T2=T1+T.open,T3=T2+T.hold,T4=T3+T.fade,T5=T4+T.slow,T6=T5+T.settle,T7=T6+T.drop,T8=T7+T.swing,T9=T8+T.lower,T10=T9+T.play,T11=T10+T.lift,T12=T11+T.ret,CYC=T12+T.away;
-const seg=t=>t<T1?0:t<T2?(t-T1)/T.open:t<T4?1:t<T5?1-sine((t-T4)/T.slow):0;
-const ZIN=.62;   // the push-in lands at 62% of the slow reassembly
-const zoomAt=t=>t<T1?1-sine(t/T1):t<T4?0:t<T5?sine((t-T4)/(T.slow*ZIN)):1;   // 0 = wide, 1 = close-up
-const labAt=t=>t<T2?null:t<T3?1:t<T4?1-(t-T3)/T.fade:0;
+const T={start:.6,open:3.4,out:1.8,hold:5,fade:.6,slow:5.5,snap:.8,settle:.7,drop:.9,swing:1.8,lower:.6,play:5.5,lift:.5,ret:1.6,away:1};
+// T1 parts start leaving (the camera is still pulling back), T2 apart, T3 names go, T4 reassembly starts,
+// T5 together (slow motion, then a quick snap), T6 record drops, T7 lands, T8 arm over the groove, T9 needle down, T10 film ends
+const T1=T.start,T2=T1+T.open,T3=T2+T.hold,T4=T3+T.fade,T5=T4+T.slow+T.snap,T6=T5+T.settle,T7=T6+T.drop,T8=T7+T.swing,T9=T8+T.lower,T10=T9+T.play,T11=T10+T.lift,T12=T11+T.ret,CYC=T12+T.away;
+const SNAP=.18;   // share of the reassembly left for the quick final snap
+const seg=t=>{if(t<T1)return 0;if(t<T2)return (t-T1)/T.open;if(t<T4)return 1;
+  const u=t-T4;if(u<T.slow)return 1-(1-SNAP)*sine(u/T.slow*.9)/sine(.9);
+  if(u<T.slow+T.snap){const v=(u-T.slow)/T.snap;return SNAP*(1-(.3*v+.7*v*v));}return 0;};
+const ZIN=.78;    // the push-in lands at 78% of the slow part
+const zoomAt=t=>t<T.out?1-sine(t/T.out):t<T4?0:t<T4+T.slow?sine((t-T4)/(T.slow*ZIN)):1;   // 0 = wide, 1 = close-up
+const labAt=t=>t<T2?0:t<T3?1:t<T4?1-(t-T3)/T.fade:0;
+const lseqAt=t=>t>=T2&&t<T4?t-T2:null;
 const OMEGA=270,RAMP=1.5;   // 45 rpm in degrees per second
 const spinAt=t=>{if(t<=T7)return 0;const u=Math.min(t,T11)-T7;let s=u<RAMP?OMEGA*u*u/(2*RAMP):OMEGA*(u-RAMP/2);if(t>T11){const d=Math.min(t-T11,RAMP);s+=OMEGA*(d-d*d/(2*RAMP));}return s;};
-const finAt=t=>({rec:t<T6?0:t<T7?sine((t-T6)/T.drop):t<T12?1:1-sine((t-T12)/T.away),
+// the record falls (accelerating), touches, gives a small bounce and settles
+const dropH=u=>u<.78?1-(u/.78)**2:.035*Math.sin(Math.PI*(u-.78)/.22);
+const finAt=t=>({rec:t<T6?0:t<T7?clamp((t-T6)/(T.drop*.3)):t<T12?1:1-sine((t-T12)/T.away),
+  h:t<T6?1:t<T7?dropH((t-T6)/T.drop):t<T12?0:sine((t-T12)/T.away),
   play:t<T7?0:t<T8?sine((t-T7)/T.swing):t<T11?1:t<T12?1-sine((t-T11)/T.ret):0,
   low:t<T8?0:t<T9?sine((t-T8)/T.lower):t<T10?1:t<T11?1-sine((t-T10)/T.lift):0,
   spin:spinAt(t)});
-let zm=0,lo=null,fin={rec:0,play:0,low:0,spin:0},p=reduced?1:0,playing=!reduced,tc=0,last=performance.now(),dragging=false,manual=false,scrub=reduced;
-const setT=t=>{p=seg(t);zm=zoomAt(t);lo=labAt(t);fin=finAt(t);};
+let zm=0,lo=null,lseq=null,fin={rec:0,h:1,play:0,low:0,spin:0},p=reduced?1:0,playing=!reduced,tc=0,last=performance.now(),dragging=false,manual=false,scrub=reduced;
+const setT=t=>{p=seg(t);zm=zoomAt(t);lo=labAt(t);lseq=lseqAt(t);fin=finAt(t);};
 if(!reduced)setT(0);
 const prog=document.getElementById('prog'),playB=document.getElementById('play');
 
 const byId={};parts.forEach(q=>byId[q.id]=q);
+// timing: [group, rank in its group, weight]; groups leave in turn (centre, arm, controls, underside), overlapping
+const TIM={adapter:[0,0,'m'],spindle:[0,1,'l'],washer:[0,2,'l'],mat:[0,3,'h'],platter:[0,4,'h'],
+ cw:[1,0,'m'],arm:[1,1,'m'],cart:[1,2,'m'],clip:[1,3,'l'],col:[1,4,'l'],ring:[1,5,'m'],spr:[1,6,'l'],cam:[1,7,'m'],
+ knob:[2,0,'m'],fan:[2,1,'m'],lift:[2,1,'m'],rest:[2,2,'m'],plate:[2,3,'h'],
+ motor:[3,0,'h'],pin:[3,1,'l'],idler:[3,1,'m'],fbl:[3,2,'m'],fbr:[3,2,'m'],fl:[3,3,'m'],fr:[3,3,'m'],iax:[3,4,'l'],sspr:[3,5,'l']};
+for(let i=0;i<6;i++)TIM['sc'+i]=[2,3.5+i*.3,'l'];
+const GB=[0,.16,.26,.32],GS=[.045,.035,.04,.04],DUR={h:.5,m:.42,l:.3},BNC={h:.015,m:.035,l:.08};
+const quint=x=>x<.5?16*x**5:1-((-2*x+2)**5)/2;
+const CURVE={h:quint,m:ease,l:ease};
+parts.forEach(q=>{const tm=TIM[q.id];if(!tm)return;q.s=GB[tm[0]]+GS[tm[0]]*tm[1];q.d=DUR[tm[2]];q.cv=CURVE[tm[2]];q.bn=BNC[tm[2]];});
+// heavy parts start slowly and brake softly; small hardware is quicker and settles with a little bounce
+const ltOf=q=>{const x=clamp((p-q.s)/q.d);return q.cv(x)+(x>0&&x<.18?q.bn*Math.sin(x/.18*Math.PI)*(1-x/.18):0);};
 function apply(){
-  const armT=ease(clamp((p-byId.arm.o*.045)/.62));
+  const armT=clamp(ltOf(byId.arm));
   if(geoAt(SWING*armT+PLAY*fin.play))['arm','cart','cw'].forEach(id=>{byId[id].g.innerHTML=GEO[id];byId[id].a0=GEO.an[id];});
   parts.forEach(q=>{
     if(q.rec){
@@ -270,12 +291,12 @@ function apply(){
       ['adapter','spindle'].forEach(id=>on?byId[id].g.setAttribute('display','none'):byId[id].g.removeAttribute('display'));
       if(!on){q.g.setAttribute('display','none');return;}
       q.g.removeAttribute('display');
-      const zr=18+120*(1-fin.rec),key=Math.round(fin.spin*2)%720+'/'+Math.round(zr*4);
+      const zr=18+120*fin.h,key=Math.round(fin.spin*2)%720+'/'+Math.round(zr*4);
       if(key!==q.wk){q.wk=key;q.g.innerHTML=stackBelow(zr)+`<g opacity="${f(clamp(fin.rec*2.5))}">`+recordSvg(fin.spin,zr)+'</g>'+stackAbove(zr);}
       return;
     }
-    const lt=ease(clamp((p-q.o*.045)/.62));
-    if(q.mk){const wk=Math.round(80*lt*2);if(wk!==q.wk){q.wk=wk;q.g.innerHTML=q.mk(wk/2);}}
+    const lt=ltOf(q);
+    if(q.mk){const wk=Math.round(80*clamp(lt)*2);if(wk!==q.wk){q.wk=wk;q.g.innerHTML=q.mk(wk/2);}}
     let dx=0,dy=-q.dz*lt;
     if(q.sl){dx+=GEO.back[0]*q.sl*lt;dy+=GEO.back[1]*q.sl*lt;}
     if(q.sv){dx+=q.sv[0]*lt;dy+=q.sv[1]*lt;}
@@ -359,8 +380,11 @@ function labels(){
   const op=lo===null?clamp((p-.8)/.15):lo;
   labG.setAttribute('opacity',f(op));
   if(op===0)return;
+  const STEP=.09,DRAW=.45;
   const pad=6/sc,AL=7/sc,AW=2.6/sc;
   LBS.forEach(o=>{const b=o.base||GEO.lab[o.an];o.x=b[0]+(o.q?o.q.tx:0);o.y=b[1]+(o.q?o.q.ty:0);});
+  // names draw in one by one, from the top of the drawing down
+  [...LBS].sort((m,n)=>m.y-n.y).forEach((o,i)=>{o.q2=lseq===null?1:clamp((lseq-i*STEP)/DRAW);});
   [-1,1].forEach(side=>{
     const g=LBS.filter(o=>o.side===side).sort((m,n)=>m.y-n.y);
     g.forEach((o,i)=>{const prev=g[i-1];o.ly=Math.max(o.y,prev?prev.ly+(prev.h+o.h)/2+fs*.75:top+o.h/2);});
@@ -373,7 +397,9 @@ function labels(){
       // straight leader from the name to the part, ending in an arrowhead on the part
       const dx=o.x-inner,dy=o.y-o.ly,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
       const bx=o.x-ux*AL,by=o.y-uy*AL;
-      o.l.setAttribute('x1',f(inner));o.l.setAttribute('y1',f(o.ly));o.l.setAttribute('x2',f(bx));o.l.setAttribute('y2',f(by));
+      const q=o.q2===undefined?1:o.q2,lq=clamp(q/.7);
+      o.l.setAttribute('x1',f(bx+(inner-bx)*lq));o.l.setAttribute('y1',f(by+(o.ly-by)*lq));o.l.setAttribute('x2',f(bx));o.l.setAttribute('y2',f(by));
+      o.l.setAttribute('opacity',q>0?'1':'0');o.hd.setAttribute('opacity',f(clamp(q*4)));o.tx.setAttribute('opacity',f(clamp((q-.55)/.45)));
       o.hd.setAttribute('d',`M${f(o.x)},${f(o.y)}L${f(bx-uy*AW)},${f(by+ux*AW)}L${f(bx+uy*AW)},${f(by-ux*AW)}Z`);
     });
   });
@@ -391,7 +417,7 @@ function frame(ts){
   const dt=Math.min(.05,(ts-last)/1000);last=ts;
   if(!manual){
     if(playing){tc=(tc+dt)%CYC;setT(tc);}
-    else if(scrub){zm+=(0-zm)*Math.min(1,dt*3);lo=null;fin.rec=Math.max(0,fin.rec-dt*3);fin.play=Math.max(0,fin.play-dt*2);fin.low=Math.max(0,fin.low-dt*4);}
+    else if(scrub){zm+=(0-zm)*Math.min(1,dt*3);lo=null;lseq=null;fin.rec=Math.max(0,fin.rec-dt*3);fin.play=Math.max(0,fin.play-dt*2);fin.low=Math.max(0,fin.low-dt*4);}
     apply();camera();
   }
   requestAnimationFrame(frame);

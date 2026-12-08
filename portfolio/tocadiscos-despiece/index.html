@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Despiece de tocadiscos</title>
-<meta name="claude:search" content="Animación de vista explosionada de un tocadiscos dibujado como ilustración técnica de manual: línea negra sobre papel blanco, grises planos y ejes punteados. Las piezas se separan hacia arriba y hacia abajo, el brazo se abre hacia un costado y cada pieza muestra su nombre en español con una línea punteada, como en una lámina de despiece. Se arma y desarma en bucle y se puede recorrer arrastrando.">
+<meta name="claude:search" content="Animación de vista explosionada de un tocadiscos dibujado como ilustración técnica de manual: línea negra sobre papel blanco, grises planos y ejes punteados. Las piezas se separan hacia arriba y hacia abajo, el brazo se abre hacia un costado y cada pieza muestra su nombre en español con una línea punteada, como en una lámina de despiece. Al irse los nombres se vuelve a armar en cámara lenta mientras la vista se acerca; funciona en bucle y se puede recorrer arrastrando.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE  hushed technical plate from a service manual, no words at all
@@ -31,7 +31,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 </head>
 <body>
 <svg id="art" viewBox="-300 -462 600 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-  <g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g><g id="lab"></g>
+  <g id="cam"><g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g></g><g id="lab"></g>
 </svg>
 <div class="ctl">
   <input id="prog" type="range" min="0" max="1000" value="0" aria-label="Despiece">
@@ -168,8 +168,15 @@ parts.forEach(p=>{
 const clamp=v=>v<0?0:v>1?1:v;
 const ease=t=>t<.5?4*t*t*t:1-((-2*t+2)**3)/2;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const CYC=11,seg=t=>t<1.4?0:t<4.6?(t-1.4)/3.2:t<7.6?1:t<10.4?1-(t-7.6)/2.8:0;
-let p=reduced?1:0,playing=!reduced,tc=0,last=performance.now(),dragging=false;
+// timeline: pull back from the close-up, come apart, hold with names, names fade,
+// then a slow-motion reassembly while the camera pushes in, and a held close-up
+const T={back:1.8,open:3.2,hold:3.4,fade:.8,slow:7,close:2.2};
+const T1=T.back,T2=T1+T.open,T3=T2+T.hold,T4=T3+T.fade,T5=T4+T.slow,CYC=T5+T.close;
+const sine=x=>(1-Math.cos(Math.PI*clamp(x)))/2;
+const seg=t=>t<T1?0:t<T2?(t-T1)/T.open:t<T4?1:t<T5?1-sine((t-T4)/T.slow):0;
+const zoomAt=t=>t<T1?1-sine(t/T1):t<T4?0:t<T5?sine((t-T4)/T.slow):1;   // 0 = wide, 1 = close-up
+const labAt=t=>t<T2?null:t<T3?1:t<T4?1-(t-T3)/T.fade:0;
+let zm=0,lo=null,p=reduced?1:0,playing=!reduced,tc=reduced?0:T5+.01,last=performance.now(),dragging=false;
 const prog=document.getElementById('prog'),playB=document.getElementById('play');
 
 const byId={};parts.forEach(q=>byId[q.id]=q);
@@ -250,7 +257,7 @@ function fit(){
 const ro=new ResizeObserver(fit);ro.observe(art);fit();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
 function labels(){
-  const op=clamp((p-.8)/.15);
+  const op=lo===null?clamp((p-.8)/.15):lo;
   labG.setAttribute('opacity',f(op));
   if(op===0)return;
   const pad=6/sc,AL=7/sc,AW=2.6/sc;
@@ -274,9 +281,21 @@ function labels(){
 }
 const icon=()=>{playB.innerHTML=playing?'<svg width="14" height="14" viewBox="0 0 14 14"><rect x="2.5" y="1.5" width="3" height="11" fill="currentColor"/><rect x="8.5" y="1.5" width="3" height="11" fill="currentColor"/></svg>':'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3.5 1.5v11l9-5.5z" fill="currentColor"/></svg>';playB.setAttribute('aria-label',playing?'Pausar':'Reproducir');};
 const stop=()=>{playing=false;icon();};
-function frame(ts){const dt=Math.min(.05,(ts-last)/1000);last=ts;if(playing){tc=(tc+dt)%CYC;p=seg(tc);}apply();requestAnimationFrame(frame);}
+const cam=document.getElementById('cam');
+const CAMX=0,CAMY=-8;
+function camera(){
+  const vb=art.viewBox.baseVal,zmax=Math.max(1,Math.min(vb.width*.9/470,vb.height*.75/250,2.4));
+  const z=1+(zmax-1)*zm;
+  cam.setAttribute('transform',`translate(${f(CAMX)} ${f(CAMY)}) scale(${z.toFixed(4)}) translate(${f(-CAMX)} ${f(-CAMY)})`);
+}
+function frame(ts){
+  const dt=Math.min(.05,(ts-last)/1000);last=ts;
+  if(playing){tc=(tc+dt)%CYC;p=seg(tc);zm=zoomAt(tc);lo=labAt(tc);}
+  else{zm+=(0-zm)*Math.min(1,dt*3);lo=null;}
+  apply();camera();requestAnimationFrame(frame);
+}
 
-playB.addEventListener('click',()=>{playing=!playing;if(playing)tc=p>=1?4.6:1.4+p*3.2;icon();});
+playB.addEventListener('click',()=>{playing=!playing;if(playing)tc=p>=1?T2:T1+p*T.open;icon();});
 prog.addEventListener('input',()=>{stop();p=prog.value/1000;});
 prog.addEventListener('pointerdown',()=>{dragging=true;});
 addEventListener('pointerup',()=>{dragging=false;});

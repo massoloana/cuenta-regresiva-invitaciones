@@ -4,19 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Despiece de tocadiscos</title>
-<meta name="claude:search" content="Animación de vista explosionada de un tocadiscos dibujado como ilustración técnica de manual: línea negra sobre papel blanco, grises planos y ejes punteados. Las piezas se separan hacia arriba y hacia abajo y vuelven a armarse en bucle; se puede recorrer arrastrando. Sin texto, solo el dibujo.">
+<meta name="claude:search" content="Animación de vista explosionada de un tocadiscos dibujado como ilustración técnica de manual: línea negra sobre papel blanco, grises planos y ejes punteados. Las piezas se separan hacia arriba y hacia abajo, el brazo se abre hacia un costado y cada pieza muestra su nombre en español con una línea punteada, como en una lámina de despiece. Se arma y desarma en bucle y se puede recorrer arrastrando.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE  hushed technical plate from a service manual, no words at all
    IDEA   the exploded-view page of a turntable manual, brought to life
-   PICTURE the turntable in axonometric line art, parts travelling along dash-dot axes
+   PICTURE the turntable in axonometric line art, parts travelling along dash-dot axes, named by dashed leaders
    COLOUR paper white, ink black, three flat greys; fixed in both themes (it is printed paper)
-   TYPE   none on screen
+   TYPE   part names only, Archivo Narrow, as the callouts of the plate
    LAYOUT the drawing fills the sheet; two icon controls rest in the lower right corner */
 :root{color-scheme:light;--paper:#ffffff;--ink:#161616}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--paper);overflow:hidden}
 #art{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
 #art:active{cursor:grabbing}
+#lab text{font-family:"Archivo Narrow","Arial Narrow",Arial,sans-serif;font-weight:500;fill:#161616;paint-order:stroke;stroke:#fff;stroke-linejoin:round}
 .ctl{position:absolute;right:max(16px,3vw);bottom:max(16px,3vh);display:flex;align-items:center;gap:14px}
 button{width:44px;height:44px;border-radius:50%;border:1.4px solid var(--ink);background:var(--paper);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -29,7 +31,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 </head>
 <body>
 <svg id="art" viewBox="-270 -452 540 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-  <g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g>
+  <g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g><g id="lab"></g>
 </svg>
 <div class="ctl">
   <input id="prog" type="range" min="0" max="1000" value="0" aria-label="Despiece">
@@ -96,30 +98,33 @@ const plinth=(()=>{
 const screw=(u,v)=>{const [x,y]=P(u,v,0);return `<g class="shaft">`+[2,4.5,7,9.5].map(t=>ln([x-1.8,y+t],[x+1.8,y+t+1],.6)).join('')+ln([x,y],[x,y+11],2.4)+`</g>`+cyl(u,v,0,3,4.4,{sw:.8})+ln([x-3,y-3.5],[x+3,y-2.5],.8);};
 const spring=(u,v,z0,z1,R)=>{const pts=[];for(let i=0;i<=8;i++){const [x,y]=P(u,v,z0+(z1-z0)*i/8);pts.push([x+(i%2?R:-R),y]);}return `<path d="M${pts.map(p=>f(p[0])+','+f(p[1])).join('L')}" fill="none" stroke="${INK}" stroke-width="1"/>`;};
 
-// headshell, cartridge, counterweight geometry
-const hsPts=[add(add(Hd,w,-9),a,-4),add(add(Hd,w,9),a,-4),add(add(Hd,w,10),a,28),add(add(Hd,w,4),a,40),add(add(Hd,w,-10),a,28)];
-const cartPts=[add(add(Hd,w,-7),a,4),add(add(Hd,w,7),a,4),add(add(Hd,w,7),a,24),add(add(Hd,w,-7),a,24)];
-const housePts=[add(add(PV,a,-15),w,-13),add(add(PV,a,-15),w,13),add(add(PV,a,15),w,13),add(add(PV,a,15),w,-13)];
-const CW=add(PV,a,-48);
-const back=(()=>{const p0=P(PV[0],PV[1]),p1=P(PV[0]-a[0],PV[1]-a[1]);const dx=p1[0]-p0[0],dy=p1[1]-p0[1],L=Math.hypot(dx,dy);return [dx/L,dy/L];})();
-const angB=Math.atan2(back[1],back[0])*180/Math.PI;
-
+// tonearm, headshell, cartridge and counterweight, built for any arm direction A (the arm swings open as it rises)
 const tube=(p,q,wd)=>`<path d="M${f(p[0])},${f(p[1])}L${f(q[0])},${f(q[1])}" stroke="${INK}" stroke-width="${wd+2.4}" stroke-linecap="round"/><path d="M${f(p[0])},${f(p[1])}L${f(q[0])},${f(q[1])}" stroke="${W}" stroke-width="${wd}" stroke-linecap="round"/>`;
-
-const arm=(()=>{
-  let h=extrude(housePts,16,38,W,G1,1.1);
-  const p0=P(PV[0],PV[1],42),p1=P(Hd[0]+a[0]*-2,Hd[1]+a[1]*-2,28),pb=P(CW[0],CW[1],42);
-  h+=tube(pb,p0,4);
-  h+=cyl(PV[0],PV[1],38,44,9,{hatch:1});
-  h+=tube(p0,p1,5.5)+ln([p0[0]+1,p0[1]-1.4],[p1[0]+1,p1[1]-1.4],.5,G3);
-  h+=extrude(hsPts,24,28,W,G2,1);
-  const tip=P(...add(add(Hd,w,4),a,40),28);h+=ln(tip,[tip[0]+3,tip[1]-7],1.6);
-  return h;
-})();
-const cwSvg=(()=>{const [x,y]=P(CW[0],CW[1],42);let h=`<g transform="translate(${f(x)} ${f(y)}) rotate(${f(angB)})">`;
-  h+=`<path d="M-12,-13L14,-13A5,13 0 0,1 14,13L-12,13A5,13 0 0,1 -12,-13Z" fill="${W}" stroke="${INK}" stroke-width="1.1"/>`;
-  for(let i=-9;i<=11;i+=2.2)h+=`<line x1="${f(i)}" y1="-12.6" x2="${f(i)}" y2="12.6" stroke="${INK}" stroke-width=".45"/>`;
-  h+=`<ellipse cx="14" cy="0" rx="5" ry="13" fill="${G2}" stroke="${INK}" stroke-width="1.1"/><ellipse cx="14" cy="0" rx="2" ry="5" fill="${W}" stroke="${INK}" stroke-width=".8"/></g>`;return h;})();
+const SWING=-38*Math.PI/180;
+const rot=(v,t)=>[v[0]*Math.cos(t)-v[1]*Math.sin(t),v[0]*Math.sin(t)+v[1]*Math.cos(t)];
+function geo(A){
+  const B=[A[1],-A[0]],H=add(PV,A,al);
+  const hs=[add(add(H,B,-9),A,-4),add(add(H,B,9),A,-4),add(add(H,B,10),A,28),add(add(H,B,4),A,40),add(add(H,B,-10),A,28)];
+  const cp=[add(add(H,B,-7),A,4),add(add(H,B,7),A,4),add(add(H,B,7),A,24),add(add(H,B,-7),A,24)];
+  const hp=[add(add(PV,A,-15),B,-13),add(add(PV,A,-15),B,13),add(add(PV,A,15),B,13),add(add(PV,A,15),B,-13)];
+  const CWp=add(PV,A,-48);
+  const q0=P(PV[0],PV[1]),q1=P(PV[0]-A[0],PV[1]-A[1]);let bx=q1[0]-q0[0],by=q1[1]-q0[1];const bl=Math.hypot(bx,by);bx/=bl;by/=bl;
+  let arm=extrude(hp,16,38,W,G1,1.1);
+  const p0=P(PV[0],PV[1],42),p1=P(...add(H,A,-2),28),pb=P(CWp[0],CWp[1],42);
+  arm+=tube(pb,p0,4)+cyl(PV[0],PV[1],38,44,9,{hatch:1});
+  arm+=tube(p0,p1,5.5)+ln([p0[0]+1,p0[1]-1.4],[p1[0]+1,p1[1]-1.4],.5,G3);
+  arm+=extrude(hs,24,28,W,G2,1);
+  const tip=P(...add(add(H,B,4),A,40),28);arm+=ln(tip,[tip[0]+3,tip[1]-7],1.6);
+  const [cx,cy]=P(CWp[0],CWp[1],42);
+  let cw=`<g transform="translate(${f(cx)} ${f(cy)}) rotate(${f(Math.atan2(by,bx)*180/Math.PI)})"><path d="M-12,-13L14,-13A5,13 0 0,1 14,13L-12,13A5,13 0 0,1 -12,-13Z" fill="${W}" stroke="${INK}" stroke-width="1.1"/>`;
+  for(let i=-9;i<=11;i+=2.2)cw+=`<line x1="${f(i)}" y1="-12.6" x2="${f(i)}" y2="12.6" stroke="${INK}" stroke-width=".45"/>`;
+  cw+=`<ellipse cx="14" cy="0" rx="5" ry="13" fill="${G2}" stroke="${INK}" stroke-width="1.1"/><ellipse cx="14" cy="0" rx="2" ry="5" fill="${W}" stroke="${INK}" stroke-width=".8"/></g>`;
+  const sp=P(...add(H,A,20),15);
+  const cart=extrude(cp,15,23,G1,G3,1)+ln(sp,[sp[0],sp[1]+5],1.2);
+  return {arm,cw,cart,back:[bx,by],an:{arm:P(PV[0],PV[1],38),cart:P(...add(H,A,14),23),cw:P(CWp[0],CWp[1],42)},lab:{arm:P(...add(PV,A,al*.6),33),cart:P(...add(add(H,B,7),A,14),19),cw:P(CWp[0],CWp[1],55)}};
+}
+let gKey=null,GEO=geo(a);
+const geoAt=t=>{const kk=Math.round(t*300);if(kk!==gKey){gKey=kk;GEO=geo(rot(a,SWING*kk/300));return true;}return false;};
 
 const fan=[[-138,120]];for(let i=0;i<=10;i++){const t=(-140+i*10)*Math.PI/180;fan.push([-138+36*Math.cos(t),120+36*Math.sin(t)]);}
 
@@ -132,11 +137,11 @@ const parts=[
  {id:'fl',lay:'u',o:0,dz:-95,an:[-158,124,-34],svg:spring(-158,124,-24,-15,6)+cyl(-158,124,-34,-24,12,{side:G3,top:G2})},
  {id:'fr',lay:'u',o:0,dz:-95,an:[158,124,-34],svg:spring(158,124,-24,-15,6)+cyl(158,124,-34,-24,12,{side:G3,top:G2})},
  ...[[30,-135],[95,20],[-10,135],[120,135],[-150,10],[-160,-128]].map(([u,v],i)=>({id:'sc'+i,lay:'o',o:.5+i*.25,dz:26+(i%3)*8,an:[u,v,3],svg:screw(u,v),screw:1})),
- {id:'plate',lay:'o',o:1,dz:38,an:[158,50,4],svg:extrude(rr(146,-34,170,138,8,3),0,4,W,G1,1)+hole(158,-15,3,W)+hole(158,120,3,W)},
+ {id:'plate',lay:'o',o:1,dz:34,sv:P(52,0),an:[158,50,4],svg:extrude(rr(146,-34,170,138,8,3),0,4,W,G1,1)+hole(158,-15,3,W)+hole(158,120,3,W)},
  {id:'lift',lay:'o',o:1.6,dz:62,an:[112,62,26],svg:cyl(112,62,0,26,7,{hatch:1})+cyl(112,62,26,30,10,{side:G1})},
  {id:'ring',lay:'o',o:1.8,dz:40,an:[PV[0],PV[1],8],svg:cyl(PV[0],PV[1],0,8,21,{knurl:22,hole:8,holeFill:G2})},
  {id:'col',lay:'o',o:2.8,dz:100,an:[PV[0],PV[1],16],svg:cyl(PV[0],PV[1],8,16,9,{hatch:1,hole:3})},
- {id:'cart',lay:'o',o:3.6,dz:150,an:[...add(Hd,a,14),23],svg:extrude(cartPts,15,23,G1,G3,1)+(()=>{const p=P(...add(Hd,a,20),15);return ln(p,[p[0],p[1]+5],1.2);})()},
+ {id:'cart',lay:'o',o:3.6,dz:150,dyn:1,svg:GEO.cart},
  {id:'platter',lay:'o',o:2.4,dz:68,an:[C[0],C[1],14],svg:cyl(C[0],C[1],-36,4,9,{hatch:1})+cyl(C[0],C[1],4,14,125,{hatch:1})+(()=>{const [x,y]=P(C[0],C[1],14);return `<path d="${ellD(x,y,116,k*116)}" fill="none" stroke="${INK}" stroke-width=".8"/>`+[0,1,2,3,4,5].map(i=>{const t=i*Math.PI/3+.3;return `<path d="${ellD(x+70*Math.cos(t),y+70*k*Math.sin(t),9,k*9)}" fill="${G1}" stroke="${INK}" stroke-width=".7"/>`;}).join('');})()},
  {id:'fan',lay:'o',o:1.2,dz:26,an:[-138,120,3],svg:extrude(fan,0,3,W,G1,1)+[0,3,6,9].map(i=>{const t=(-132+i*9)*Math.PI/180;return ln(P(-138+24*Math.cos(t),120+24*Math.sin(t),3),P(-138+32*Math.cos(t),120+32*Math.sin(t),3),.8);}).join('')},
  {id:'knob',lay:'o',o:2.2,dz:58,an:[-138,120,20],svg:cyl(-138,120,3,9,5,{})+cyl(-138,120,9,22,13,{knurl:16})+ln(P(-138,120,22),P(-138+11*Math.cos(-.5),120+11*Math.sin(-.5),22),1.4)},
@@ -144,8 +149,8 @@ const parts=[
  {id:'washer',lay:'o',o:5,dz:222,an:[C[0],C[1],19],svg:cyl(C[0],C[1],18,19.5,11,{side:G1,hole:3.5})},
  {id:'spindle',lay:'o',o:5.6,dz:258,an:[C[0],C[1],44],svg:cyl(C[0],C[1],14,44,3.2,{side:W})+(()=>{const [x,y]=P(C[0],C[1],44);return `<path d="M${f(x-3.2)},${f(y)}L${f(x)},${f(y-8)}L${f(x+3.2)},${f(y)}Z" fill="${W}" stroke="${INK}" stroke-width="1"/>`;})()},
  {id:'adapter',lay:'o',o:6.4,dz:310,an:[C[0],C[1],30],svg:cyl(C[0],C[1],18,31,16,{knurl:20,hole:4})+cyl(C[0],C[1],31,35,8,{side:G1,hole:3.6})},
- {id:'arm',lay:'o',o:4.6,dz:212,an:[PV[0],PV[1],38],svg:arm},
- {id:'cw',lay:'o',o:5.4,dz:212,sl:62,an:[CW[0],CW[1],42],svg:cwSvg}
+ {id:'arm',lay:'o',o:4.6,dz:212,dyn:1,svg:GEO.arm},
+ {id:'cw',lay:'o',o:5.4,dz:212,sl:62,dyn:1,svg:GEO.cw}
 ];
 
 const art=document.getElementById('art');
@@ -154,7 +159,7 @@ document.getElementById('base').innerHTML=plinth;
 parts.forEach(p=>{
   p.g=document.createElementNS('http://www.w3.org/2000/svg','g');p.g.innerHTML=p.svg;L[p.lay].appendChild(p.g);
   p.sh=p.g.querySelector('.shaft');
-  p.a0=P(p.an[0],p.an[1],p.an[2]);
+  p.a0=p.dyn?GEO.an[p.id]:P(p.an[0],p.an[1],p.an[2]);
   p.ax=document.createElementNS('http://www.w3.org/2000/svg','line');
   p.ax.setAttribute('stroke','#3a3a3a');p.ax.setAttribute('stroke-width','.7');p.ax.setAttribute('stroke-dasharray','10 3 2 3');
   L[p.lay==='u'?'ul':'ol'].appendChild(p.ax);
@@ -167,11 +172,16 @@ const CYC=11,seg=t=>t<1.4?0:t<4.6?(t-1.4)/3.2:t<7.6?1:t<10.4?1-(t-7.6)/2.8:0;
 let p=reduced?1:0,playing=!reduced,tc=0,last=performance.now(),dragging=false;
 const prog=document.getElementById('prog'),playB=document.getElementById('play');
 
+const byId={};parts.forEach(q=>byId[q.id]=q);
 function apply(){
+  const armT=ease(clamp((p-byId.arm.o*.045)/.62));
+  if(geoAt(armT))['arm','cart','cw'].forEach(id=>{byId[id].g.innerHTML=GEO[id];byId[id].a0=GEO.an[id];});
   parts.forEach(q=>{
     const lt=ease(clamp((p-q.o*.045)/.62));
     let dx=0,dy=-q.dz*lt;
-    if(q.sl){dx+=back[0]*q.sl*lt;dy+=back[1]*q.sl*lt;}
+    if(q.sl){dx+=GEO.back[0]*q.sl*lt;dy+=GEO.back[1]*q.sl*lt;}
+    if(q.sv){dx+=q.sv[0]*lt;dy+=q.sv[1]*lt;}
+    q.tx=dx;q.ty=dy;
     q.g.setAttribute('transform',`translate(${f(dx)} ${f(dy)})`);
     if(q.sh)q.sh.setAttribute('opacity',f(clamp(lt*3)));
     const x1=q.a0[0],y1=q.a0[1]+(q.lay==='u'?6:-2);
@@ -179,8 +189,82 @@ function apply(){
     q.ax.setAttribute('x2',f(q.a0[0]+dx));q.ax.setAttribute('y2',f(q.a0[1]+dy));
     q.ax.setAttribute('opacity',f(clamp(lt*2.5)));
   });
+  labels();
   if(!dragging)prog.value=Math.round(p*1000);
 }
+
+// names: [part, text, side (-1 left, 1 right), anchor in plan (u,v,z) or from the arm geometry]
+const LB=[
+ ['adapter','Adaptador de 45 rpm',-1,[C[0]-16,C[1],25]],
+ ['spindle','Eje central',-1,[C[0]-3,C[1],36]],
+ ['washer','Arandela',-1,[C[0]-11,C[1],19]],
+ ['mat','Goma del plato',-1,[C[0]-116,C[1]+12,16]],
+ ['platter','Plato',-1,[C[0]-122,C[1]+14,9]],
+ ['knob','Selector de velocidad',-1,[-151,120,15]],
+ ['fan','Placa del selector',-1,[-168,108,2]],
+ [null,'Chasis',-1,[-181,40,-7]],
+ ['sc4','Tornillo',-1,[-154,10,2]],
+ ['motor','Motor',-1,[-149,-95,-50]],
+ ['idler','Rueda de transmisión',-1,[-108,-50,-32]],
+ ['cw','Contrapeso',1,'cw'],
+ ['arm','Brazo',1,'arm'],
+ ['cart','Cápsula',1,'cart'],
+ ['col','Rodamiento del brazo',1,[PV[0]+9,PV[1],12]],
+ ['ring','Anillo de ajuste',1,[PV[0]+21,PV[1],4]],
+ ['lift','Elevador del brazo',1,[119,62,14]],
+ ['plate','Palanca de mando',1,[170,70,2]],
+ ['fr','Pata con resorte',1,[170,124,-29]]
+];
+const NS='http://www.w3.org/2000/svg',labG=document.getElementById('lab');
+const VBY=-452,VBH=800;
+let vbW=540,sc=1,hw=270,fs=11,top=VBY,bot=VBY+VBH;
+const LBS=LB.map(([id,txt,side,an])=>{
+  const g=document.createElementNS(NS,'g'),l=document.createElementNS(NS,'line'),d=document.createElementNS(NS,'circle'),tx=document.createElementNS(NS,'text');
+  l.setAttribute('stroke','#161616');l.setAttribute('stroke-dasharray','3 2.2');d.setAttribute('fill','#161616');
+  tx.textContent=txt;tx.setAttribute('dominant-baseline','central');
+  g.append(l,d,tx);labG.appendChild(g);
+  return {q:id?byId[id]:null,side,an,base:typeof an==='string'?null:P(an[0],an[1],an[2]),l,d,tx,tw:0};
+});
+function fit(){
+  const cw=art.clientWidth,ch=art.clientHeight;if(!cw||!ch)return;
+  vbW=Math.max(540,Math.min(900,cw/ch*VBH));
+  art.setAttribute('viewBox',`${f(-vbW/2)} ${VBY} ${f(vbW)} ${VBH}`);
+  sc=Math.min(cw/vbW,ch/VBH);hw=cw/sc/2;
+  const extra=(ch/sc-VBH)/2;top=VBY-extra;bot=VBY+VBH+extra;
+  fs=Math.max(8,Math.min(24,13/sc));
+  labG.setAttribute('font-size',f(fs));
+  LBS.forEach(o=>{o.tx.setAttribute('stroke-width',f(3.2/sc));o.l.setAttribute('stroke-width',f(.8/sc));o.d.setAttribute('r',f(2/sc));o.tw=0;});
+}
+const ro=new ResizeObserver(fit);ro.observe(art);fit();
+function labels(){
+  const op=clamp((p-.8)/.15);
+  labG.setAttribute('opacity',f(op));
+  if(op===0)return;
+  const wide=hw>=430,gap=fs*1.55,pad=8/sc;
+  LBS.forEach(o=>{
+    const b=o.base||GEO.lab[o.an];
+    o.x=b[0]+(o.q?o.q.tx:0);o.y=b[1]+(o.q?o.q.ty:0);
+    if(!o.tw)o.tw=o.tx.getComputedTextLength()||txtFallback(o);
+  });
+  [-1,1].forEach(side=>{
+    const g=LBS.filter(o=>o.side===side).sort((m,n)=>m.y-n.y);
+    g.forEach((o,i)=>{o.ly=Math.max(o.y,i?g[i-1].ly+gap:top+fs);});
+    const over=g.length?g[g.length-1].ly-(bot-fs*2.6):0;
+    if(over>0)g.forEach(o=>o.ly-=over);
+    g.forEach(o=>{
+      const colR=Math.min(hw-pad,445);
+      let tx,inner,anchor;
+      if(wide){
+        if(side>0){tx=colR;anchor='end';inner=colR-o.tw-6/sc;}else{tx=-colR;anchor='start';inner=-colR+o.tw+6/sc;}
+      }else if(side>0){tx=Math.min(o.x+14/sc,hw-pad-o.tw);anchor='start';inner=tx-4/sc;}
+      else{tx=Math.max(o.x-14/sc,-hw+pad+o.tw);anchor='end';inner=tx+4/sc;}
+      o.tx.setAttribute('x',f(tx));o.tx.setAttribute('y',f(o.ly));o.tx.setAttribute('text-anchor',anchor);
+      o.l.setAttribute('x1',f(inner));o.l.setAttribute('y1',f(o.ly));o.l.setAttribute('x2',f(o.x));o.l.setAttribute('y2',f(o.y));
+      o.d.setAttribute('cx',f(o.x));o.d.setAttribute('cy',f(o.y));
+    });
+  });
+}
+const txtFallback=o=>o.tx.textContent.length*fs*.48;
 const icon=()=>{playB.innerHTML=playing?'<svg width="14" height="14" viewBox="0 0 14 14"><rect x="2.5" y="1.5" width="3" height="11" fill="currentColor"/><rect x="8.5" y="1.5" width="3" height="11" fill="currentColor"/></svg>':'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3.5 1.5v11l9-5.5z" fill="currentColor"/></svg>';playB.setAttribute('aria-label',playing?'Pausar':'Reproducir');};
 const stop=()=>{playing=false;icon();};
 function frame(ts){const dt=Math.min(.05,(ts-last)/1000);last=ts;if(playing){tc=(tc+dt)%CYC;p=seg(tc);}apply();requestAnimationFrame(frame);}

@@ -245,7 +245,8 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T={back:1.8,open:3.2,hold:3.4,fade:.8,slow:7,settle:.8,drop:1.4,swing:1.8,lower:.6,play:5.5,lift:.5,ret:1.6,away:1};
 const T1=T.back,T2=T1+T.open,T3=T2+T.hold,T4=T3+T.fade,T5=T4+T.slow,T6=T5+T.settle,T7=T6+T.drop,T8=T7+T.swing,T9=T8+T.lower,T10=T9+T.play,T11=T10+T.lift,T12=T11+T.ret,CYC=T12+T.away;
 const seg=t=>t<T1?0:t<T2?(t-T1)/T.open:t<T4?1:t<T5?1-sine((t-T4)/T.slow):0;
-const zoomAt=t=>t<T1?1-sine(t/T1):t<T4?0:t<T5?sine((t-T4)/T.slow):1;   // 0 = wide, 1 = close-up
+const ZIN=.62;   // the push-in lands at 62% of the slow reassembly
+const zoomAt=t=>t<T1?1-sine(t/T1):t<T4?0:t<T5?sine((t-T4)/(T.slow*ZIN)):1;   // 0 = wide, 1 = close-up
 const labAt=t=>t<T2?null:t<T3?1:t<T4?1-(t-T3)/T.fade:0;
 const OMEGA=270,RAMP=1.5;   // 45 rpm in degrees per second
 const spinAt=t=>{if(t<=T7)return 0;const u=Math.min(t,T11)-T7;let s=u<RAMP?OMEGA*u*u/(2*RAMP):OMEGA*(u-RAMP/2);if(t>T11){const d=Math.min(t-T11,RAMP);s+=OMEGA*(d-d*d/(2*RAMP));}return s;};

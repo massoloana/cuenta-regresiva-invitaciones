@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Despiece de reloj</title>
+<meta name="claude:search" content="Animación de vista explosionada (exploded view) de un reloj automático en 2.5D. Ocho piezas dibujadas en SVG se separan en el espacio con transformaciones CSS 3D y etiquetas que las siguen. Se recorre con una barra, arrastrando sobre el escenario o en reproducción automática; parecido a un despiece de producto de catálogo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a portfolio motion piece, calm and precise like a product launch
+   IDEA   the watchmaker's exploded catalogue plate: every part floating on its own axis, named
+   PICTURE the watch itself, large on a dark studio stage, turning from front view to isometric and coming apart
+   COLOUR graphite stage, white page, sapphire dial, brass movement, signal orange (the second hand) as accent
+   TYPE   Archivo 700 display + Archivo text
+   LAYOUT title across the top, stage full width with controls on its lower edge; parts and method in two columns below; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#141414,#ecebe8);--mute:light-dark(#5a5d62,#a2a5aa);--rule:light-dark(#e3e3e0,#26282c);--acc:#ff5a1f;--stage:#16181b}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:clamp(18px,2.5vw,28px)}
+.head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px 48px;align-items:end}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700;text-wrap:balance}
+.lede{margin:0;color:var(--mute);max-width:60ch}
+.stageband{background:var(--stage);color:#f1f0ed;padding:0}
+.stage{position:relative;height:clamp(460px,66vh,680px);perspective:1800px;perspective-origin:50% 38%;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;background:radial-gradient(ellipse 60% 55% at 50% 48%,#2b2f35 0%,#1b1d21 55%,var(--stage) 100%)}
+.stage:active{cursor:grabbing}
+.world{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.part{position:absolute;transform-style:preserve-3d}
+.part svg{display:block;width:100%;height:100%;overflow:visible}
+.anc{position:absolute;width:2px;height:2px;margin:-1px 0 0 -1px}
+.shadow{position:absolute;left:-190px;top:-190px;width:380px;height:380px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),rgba(0,0,0,0));transform:translateZ(-40px)}
+.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;display:flex;align-items:center;gap:8px;font-size:14px;line-height:1;white-space:nowrap;transform:translateY(-50%)}
+.tag.l{flex-direction:row-reverse;transform:translate(-100%,-50%)}
+.tag b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#16181b;font-size:12px;font-weight:700}
+.tags.num .tag span{display:none}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px max(5vw,16px) 18px;border-top:1px solid #2a2d32}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;width:100%}
+button{font:inherit;font-size:15px;color:#f1f0ed;background:#24272c;border:1px solid #3a3e45;border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:hover{background:#2e3238}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:#f1f0ed;color:#16181b;border-color:#f1f0ed}
+#play{width:44px;padding:0;justify-content:center}
+.scrub{flex:1 1 220px;display:flex;align-items:center;gap:12px}
+.scrub label{font-size:14px;color:#b9bbbf;white-space:nowrap}
+.scrub output{font-size:14px;color:#b9bbbf;width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:44px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--acc) var(--v,0%),#3a3e45 var(--v,0%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#3a3e45}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--acc)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:#f1f0ed;border:3px solid var(--acc)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#f1f0ed;border:3px solid var(--acc)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px}
+h2{font-size:22px;line-height:1.2;margin:0 0 14px;letter-spacing:-.01em}
+ol.parts{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+ol.parts li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+ol.parts b{grid-row:span 2;display:grid;place-items:center;width:24px;height:24px;margin-top:1px;border-radius:50%;background:var(--acc);color:#16181b;font-size:12px}
+ol.parts span{color:var(--mute);font-size:15px}
+.how p{margin:0 0 14px;max-width:62ch}
+.how strong{font-weight:700}
+.note{font-size:14px;color:var(--mute);margin-top:18px}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin var(--d,20s) linear infinite}
+.rev{animation-direction:reverse}
+.bal{transform-box:fill-box;transform-origin:center;animation:bal .45s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bal{from{transform:rotate(-140deg)}to{transform:rotate(140deg)}}
+@media(prefers-reduced-motion:reduce){.spin,.bal{animation:none}}
+@media(max-width:760px){.head,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage{height:460px}.scrub{flex-basis:100%;order:-1}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap head">
+  <h1>Despiece de un reloj automático</h1>
+  <p class="lede">Vista explosionada en 2.5D: ocho piezas dibujadas en SVG se separan en el espacio, cada una por su propio eje. Arrastrá sobre el reloj o usá la barra para recorrer la animación.</p>
+</div></header>
+
+<section class="stageband" aria-label="Animación">
+  <div class="stage" id="stage">
+    <div class="world" id="world"></div>
+    <svg class="lines" id="lines" aria-hidden="true"></svg>
+    <div class="tags" id="tags" aria-hidden="true"></div>
+  </div>
+  <div class="bar"><div class="wrap">
+    <button id="play" type="button" aria-label="Pausar"></button>
+    <div class="scrub"><label for="prog">Despiece</label><input id="prog" type="range" min="0" max="1000" value="0"><output id="pct" for="prog">0%</output></div>
+    <button id="close" type="button">Armar</button>
+    <button id="open" type="button">Desarmar</button>
+    <button id="tg" type="button" aria-pressed="true">Etiquetas</button>
+  </div></div>
+</section>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>Las piezas, de abajo hacia arriba</h2>
+    <ol class="parts" id="list"></ol>
+  </div>
+  <div class="how">
+    <h2>Cómo está hecho</h2>
+    <p><strong>Capas en un espacio 3D.</strong> Cada pieza es un SVG en su propio plano dentro de un contenedor con <code>preserve-3d</code>. Armado, las capas están a 3 px de distancia; desarmado, a 70 px.</p>
+    <p><strong>Un eje por pieza.</strong> El apilado sale en Z, la corona se retira en X por su vástago y las dos mitades de la correa se abren en Y, como en un despiece técnico.</p>
+    <p><strong>Tiempos.</strong> En el primer 30% la cámara gira de la vista frontal a una isométrica. Después cada capa arranca 5% más tarde que la anterior, con curva de aceleración y frenado.</p>
+    <p><strong>Detalles vivos.</strong> Las agujas marcan la hora real con segundero de barrido, los engranajes y el volante giran, y la ventana muestra la fecha de hoy. Las etiquetas siguen la posición proyectada de cada pieza en cada cuadro.</p>
+    <p class="note">Objeto de demostración dibujado en código. La misma técnica funciona con las capas recortadas de cualquier imagen.</p>
+  </div>
+</div></section>
+
+<script>
+{
+const ns='http://www.w3.org/2000/svg';
+const steel='<linearGradient id="g-st" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".45" stop-color="#9aa1aa"/><stop offset=".7" stop-color="#e3e7eb"/><stop offset="1" stop-color="#6f767f"/></linearGradient>';
+const gearPath=(cx,cy,r,n,t)=>{let d='';const st=Math.PI*2/n;for(let i=0;i<n;i++){const a=i*st;const pts=[[r,a],[r+t,a+st*.18],[r+t,a+st*.42],[r,a+st*.6]];pts.forEach(([rr,aa],j)=>{d+=(i===0&&j===0?'M':'L')+(cx+rr*Math.cos(aa)).toFixed(2)+','+(cy+rr*Math.sin(aa)).toFixed(2)});}return d+'Z';};
+const gear=(cx,cy,r,n,dur,rev)=>{const holes=[0,1,2,3,4].map(k=>{const a=k*Math.PI*2/5;return `<circle cx="${(cx+r*.55*Math.cos(a)).toFixed(1)}" cy="${(cy+r*.55*Math.sin(a)).toFixed(1)}" r="${(r*.22).toFixed(1)}" fill="#6e5520"/>`}).join('');return `<g class="spin${rev?' rev':''}" style="--d:${dur}s"><path d="${gearPath(cx,cy,r,n,Math.max(2.4,r*.12))}" fill="url(#g-br)" stroke="#7a5d1e" stroke-width=".6"/>${r>14?holes:''}<circle cx="${cx}" cy="${cy}" r="${Math.max(2.5,r*.18)}" fill="#e9d9a6"/></g><circle cx="${cx}" cy="${cy}" r="2.2" fill="#c2183c"/>`;};
+
+const strap=(flip)=>`<svg viewBox="0 0 104 140"><defs><linearGradient id="g-le${flip}" x1="0" x2="1"><stop offset="0" stop-color="#2c1b13"/><stop offset=".5" stop-color="#55362a"/><stop offset="1" stop-color="#2c1b13"/></linearGradient></defs><g ${flip?'transform="translate(0 140) scale(1 -1)"':''}><path d="M14,140 L20,16 Q21,4 33,4 L71,4 Q83,4 84,16 L90,140 Z" fill="url(#g-le${flip})"/><path d="M19,138 L24.5,18 Q25.5,9 34,9 L70,9 Q78.5,9 79.5,18 L85,138" fill="none" stroke="#d9b77c" stroke-width="1" stroke-dasharray="3 2.4" opacity=".85"/>${flip?[30,48,66,84].map(y=>`<ellipse cx="52" cy="${y}" rx="2.6" ry="3.2" fill="#140c08"/>`).join(''):'<rect x="15" y="0" width="74" height="16" rx="5" fill="none" stroke="#cfd4da" stroke-width="3.2"/><rect x="50.5" y="0" width="3" height="20" rx="1.5" fill="#cfd4da"/>'}</g></svg>`;
+
+const back=`<svg viewBox="0 0 240 240"><defs><linearGradient id="g-bk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9ced4"/><stop offset=".5" stop-color="#7b828b"/><stop offset="1" stop-color="#aeb4bb"/></linearGradient><path id="tp" d="M120,120 m-66,0 a66,66 0 1,1 132,0 a66,66 0 1,1 -132,0"/></defs><circle cx="120" cy="120" r="92" fill="url(#g-bk)" stroke="#4d535a"/>${[0,1,2,3,4,5].map(k=>`<rect x="117" y="29" width="6" height="7" rx="1" fill="#4d535a" transform="rotate(${k*60} 120 120)"/>`).join('')}<circle cx="120" cy="120" r="78" fill="none" stroke="#5f666e" stroke-width="1.2"/><circle cx="120" cy="120" r="54" fill="none" stroke="#5f666e" stroke-width="1"/><text font-size="8.2" letter-spacing="1.6" fill="#3e444b" font-family="Archivo,sans-serif"><textPath href="#tp">ACERO INOXIDABLE · RESISTENTE AL AGUA 50 M · Nº 0427 ·</textPath></text><circle cx="120" cy="120" r="20" fill="none" stroke="#5f666e"/></svg>`;
+
+const plateStripes=Array.from({length:22},(_,i)=>`<rect x="${i*12-10}" y="0" width="6" height="260" fill="#fff" opacity=".09" transform="rotate(32 120 120)"/>`).join('');
+const move=`<svg viewBox="0 0 240 240"><defs>${steel}<linearGradient id="g-pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dde2"/><stop offset="1" stop-color="#8d949c"/></linearGradient><linearGradient id="g-br" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d98a"/><stop offset=".55" stop-color="#c79a3b"/><stop offset="1" stop-color="#8f6a22"/></linearGradient><clipPath id="cp"><circle cx="120" cy="120" r="84"/></clipPath></defs><circle cx="120" cy="120" r="84" fill="url(#g-pl)" stroke="#5b6168"/><g clip-path="url(#cp)">${plateStripes}</g>${gear(120,120,32,40,24)}${gear(76,90,19,24,14,1)}${gear(162,150,21,26,16,1)}${gear(152,80,11,14,8)}<g><circle cx="86" cy="160" r="20" fill="none" stroke="#7a5d1e" stroke-width=".5"/><g class="bal"><circle cx="86" cy="160" r="17" fill="none" stroke="url(#g-br)" stroke-width="3.4"/><path d="M86,143 L86,177 M71.3,151.5 L100.7,168.5 M71.3,168.5 L100.7,151.5" stroke="#c79a3b" stroke-width="1.6"/></g><path d="M86,160 m0,-3 a3,3 0 1,1 -3,3 a6,6 0 1,1 6,6 a9,9 0 1,1 -9,-9" fill="none" stroke="#2b3036" stroke-width=".7"/><circle cx="86" cy="160" r="2.2" fill="#c2183c"/></g><path d="M150,176 L196,130" stroke="url(#g-st)" stroke-width="9" stroke-linecap="round"/><circle cx="150" cy="176" r="2" fill="#c2183c"/><circle cx="196" cy="130" r="2" fill="#c2183c"/><circle cx="58" cy="128" r="4.5" fill="url(#g-st)" stroke="#5b6168" stroke-width=".6"/><circle cx="182" cy="84" r="4.5" fill="url(#g-st)" stroke="#5b6168" stroke-width=".6"/></svg>`;
+
+const kase=`<svg viewBox="0 0 240 240"><defs>${steel.replace('g-st','g-cs')}</defs><g fill="url(#g-cs)" stroke="#555b62" stroke-width=".8"><path d="M62,52 L64,12 Q65,6 71,6 L80,6 Q86,6 86,12 L88,52 Z"/><path d="M152,52 L154,12 Q155,6 161,6 L170,6 Q176,6 176,12 L178,52 Z" transform="translate(0 0)"/><path d="M62,188 L64,228 Q65,234 71,234 L80,234 Q86,234 86,228 L88,188 Z"/><path d="M152,188 L154,228 Q155,234 161,234 L170,234 Q176,234 176,228 L178,188 Z"/><path fill-rule="evenodd" d="M120,24 a96,96 0 1,1 0,192 a96,96 0 1,1 0,-192 Z M120,34 a86,86 0 1,0 0,172 a86,86 0 1,0 0,-172 Z"/></g></svg>`;
+
+const crown=`<svg viewBox="0 0 40 22"><defs>${steel.replace('g-st','g-cr')}</defs><rect x="0" y="9" width="24" height="4" rx="1" fill="#9aa1aa"/><rect x="21" y="1" width="18" height="20" rx="3.5" fill="url(#g-cr)" stroke="#555b62" stroke-width=".7"/>${[0,1,2,3,4,5].map(i=>`<line x1="${24+i*2.6}" y1="2.5" x2="${24+i*2.6}" y2="19.5" stroke="#5f666e" stroke-width=".7"/>`).join('')}</svg>`;
+
+const now0=new Date();
+const rays=Array.from({length:120},(_,i)=>`<line x1="120" y1="120" x2="${(120+86*Math.cos(i*Math.PI/60)).toFixed(1)}" y2="${(120+86*Math.sin(i*Math.PI/60)).toFixed(1)}" stroke="#fff" stroke-width="1.6" opacity="${i%2?.03:.06}"/>`).join('');
+const idx=Array.from({length:12},(_,i)=>i===3?'':i===0?`<rect x="113.5" y="40" width="5" height="18" rx="1" fill="#e8ecf0" stroke="#9aa1aa" stroke-width=".5"/><rect x="121.5" y="40" width="5" height="18" rx="1" fill="#e8ecf0" stroke="#9aa1aa" stroke-width=".5"/>`:`<rect x="117.5" y="41" width="5" height="15" rx="1" fill="#e8ecf0" stroke="#9aa1aa" stroke-width=".5" transform="rotate(${i*30} 120 120)"/>`).join('');
+const ticks=Array.from({length:60},(_,i)=>i%5?`<rect x="119.6" y="35.5" width=".8" height="3" fill="#cfd8ea" transform="rotate(${i*6} 120 120)"/>`:'').join('');
+const dial=`<svg viewBox="0 0 240 240"><defs><radialGradient id="g-di" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#3164cf"/><stop offset=".6" stop-color="#173a8e"/><stop offset="1" stop-color="#0a1a45"/></radialGradient></defs><circle cx="120" cy="120" r="86" fill="url(#g-di)"/>${rays}${ticks}${idx}<text x="120" y="84" text-anchor="middle" font-family="Archivo,sans-serif" font-size="7.5" letter-spacing="2.2" fill="#dfe6f5">AUTOMÁTICO</text><text x="120" y="164" text-anchor="middle" font-family="Archivo,sans-serif" font-size="6" letter-spacing="1.6" fill="#a9b8dc">24 RUBÍES</text><rect x="174" y="112.5" width="20" height="15" rx="1.5" fill="#f5f5f2" stroke="#9aa1aa" stroke-width=".8"/><text x="184" y="124" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="700" font-size="10" fill="#141414">${now0.getDate()}</text></svg>`;
+
+const hands=`<svg viewBox="0 0 240 240"><g id="hh"><path d="M117,132 L117.6,84 L120,74 L122.4,84 L123,132 Z" fill="#eef1f4" stroke="#7d848c" stroke-width=".6"/><path d="M119.3,118 L119.6,88 L120.4,88 L120.7,118 Z" fill="#8fd3ff" opacity=".9"/></g><g id="mh"><path d="M117.8,134 L118.4,60 L120,48 L121.6,60 L122.2,134 Z" fill="#eef1f4" stroke="#7d848c" stroke-width=".6"/><path d="M119.4,118 L119.6,62 L120.4,62 L120.6,118 Z" fill="#8fd3ff" opacity=".9"/></g><g id="sh"><rect x="119.3" y="42" width="1.4" height="98" rx=".7" fill="#ff5a1f"/><circle cx="120" cy="132" r="4" fill="#ff5a1f"/></g><circle cx="120" cy="120" r="4.6" fill="#e8ecf0" stroke="#7d848c" stroke-width=".6"/><circle cx="120" cy="120" r="1.6" fill="#ff5a1f"/></svg>`;
+
+const bezTicks=Array.from({length:60},(_,i)=>`<rect x="119.5" y="${i%5?26:25}" width="1" height="${i%5?4:6}" fill="#3b4148" transform="rotate(${i*6} 120 120)"/>`).join('');
+const bezel=`<svg viewBox="0 0 240 240"><defs>${steel.replace('g-st','g-bz')}<linearGradient id="g-gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path fill-rule="evenodd" fill="url(#g-bz)" stroke="#555b62" stroke-width=".8" d="M120,23 a97,97 0 1,1 0,194 a97,97 0 1,1 0,-194 Z M120,33 a87,87 0 1,0 0,174 a87,87 0 1,0 0,-174 Z"/>${bezTicks}<circle cx="120" cy="120" r="87" fill="#cfe0ff" fill-opacity=".07" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/><path d="M60,92 A66,66 0 0,1 128,44 A74,74 0 0,0 72,104 Z" fill="url(#g-gl)" opacity=".7"/></svg>`;
+
+// parts: zi = stack level, o = timing order, mv = exit axis and distance, anchor in element px, side for label
+const P=[
+ {id:'st',n:'Correa',d:'Piel curtida con pespunte. Las dos mitades se abren en Y.',w:104,h:140,x:0,y:-160,zi:0,o:0,mv:['y',-48],svg:strap(0),ax:20,ay:30,side:-1},
+ {id:'sb',w:104,h:140,x:0,y:160,zi:0,o:0,mv:['y',48],svg:strap(1)},
+ {id:'bk',n:'Tapa trasera',d:'Acero cepillado con grabado perimetral.',w:240,h:240,x:0,y:0,zi:1,o:1,svg:back,ax:212,ay:120,side:1},
+ {id:'mv',n:'Movimiento',d:'Tren de engranajes, puente y volante oscilando.',w:240,h:240,x:0,y:0,zi:2,o:2,svg:move,ax:36,ay:120,side:-1},
+ {id:'cs',n:'Caja',d:'Cuerpo central con las cuatro asas.',w:240,h:240,x:0,y:0,zi:3,o:3,svg:kase,ax:214,ay:146,side:1},
+ {id:'cr',n:'Corona',d:'Da cuerda y pone en hora. Sale en X con su vástago.',w:40,h:22,x:96,y:0,zi:3,zoff:-1,o:3.4,mv:['x',72],svg:crown,ax:39,ay:11,side:1},
+ {id:'di',n:'Esfera',d:'Azul rayos de sol, índices aplicados y fecha.',w:240,h:240,x:0,y:0,zi:4,o:4,svg:dial,ax:34,ay:120,side:-1},
+ {id:'hd',n:'Agujas',d:'Hora, minutos y segundero de barrido en hora real.',w:240,h:240,x:0,y:0,zi:5,o:5,svg:hands,ax:120,ay:120,side:1},
+ {id:'bz',n:'Bisel y cristal',d:'Bisel pulido y cristal de zafiro con reflejo.',w:240,h:240,x:0,y:0,zi:6,o:6,svg:bezel,ax:23,ay:120,side:-1}
+];
+const L=P.filter(p=>p.n);
+L.forEach((p,i)=>p.k=i+1);
+
+const stage=document.getElementById('stage'),world=document.getElementById('world'),lines=document.getElementById('lines'),tagsEl=document.getElementById('tags');
+const prog=document.getElementById('prog'),pct=document.getElementById('pct'),playB=document.getElementById('play'),tgB=document.getElementById('tg');
+world.innerHTML='<div class="shadow"></div>'+P.map(p=>`<div class="part" id="p-${p.id}" style="left:${p.x-p.w/2}px;top:${p.y-p.h/2}px;width:${p.w}px;height:${p.h}px">${p.svg}${p.n?`<i class="anc" style="left:${p.ax}px;top:${p.ay}px"></i>`:''}</div>`).join('');
+tagsEl.innerHTML=L.map(p=>`<div class="tag ${p.side<0?'l':'r'}" id="t-${p.id}"><b>${p.k}</b><span>${p.n}</span></div>`).join('');
+document.getElementById('list').innerHTML=L.map(p=>`<li><b>${p.k}</b><div>${p.n}</div><span>${p.d}</span></li>`).join('');
+P.forEach(p=>{p.el=document.getElementById('p-'+p.id);p.an=p.el.querySelector('.anc');p.tg=document.getElementById('t-'+p.id);});
+const hh=document.getElementById('hh'),mh=document.getElementById('mh'),sh=document.getElementById('sh');
+
+const clamp=v=>v<0?0:v>1?1:v;
+const ease=t=>t<.5?4*t*t*t:1-((-2*t+2)**3)/2;
+const G=70,CYC=9;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let p=reduced?1:0,playing=!reduced,target=null,tc=0,showTags=true,last=performance.now(),dragging=false;
+
+const seg=t=>t<3.2?t/3.2:t<5.4?1:t<7.8?1-(t-5.4)/2.4:0;
+const setPlayIcon=()=>{playB.innerHTML=playing?'<svg width="16" height="16" viewBox="0 0 16 16"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/></svg>':'<svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2.2v11.6a.6.6 0 0 0 .9.5l9.2-5.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>';playB.setAttribute('aria-label',playing?'Pausar':'Reproducir');};
+const stop=()=>{playing=false;setPlayIcon();};
+
+function apply(){
+  const W=stage.clientWidth,H=stage.clientHeight;
+  const s=Math.min(1.08,W<600?W/430:W/760,H/720);
+  const t1=ease(clamp(p/.3)),a=58*t1,b=-38*t1;
+  const pe=clamp((p-.2)/.8);
+  let zmax=0;
+  P.forEach(q=>{
+    const lt=ease(clamp((pe-q.o*.05)/.68));
+    const z=q.zi*3+(q.zoff||0)+lt*q.zi*G;
+    if(z>zmax)zmax=z;
+    const m=q.mv?q.mv[1]*lt:0;
+    const dx=q.mv&&q.mv[0]==='x'?m:0,dy=q.mv&&q.mv[0]==='y'?m:0;
+    q.el.style.transform=`translate3d(${dx}px,${dy}px,${z}px)`;
+  });
+  const shift=zmax*.4*Math.sin(a*Math.PI/180)*s;
+  world.style.transform=`translate3d(0,${shift.toFixed(1)}px,0) scale(${s.toFixed(3)}) rotateX(${a}deg) rotateZ(${b}deg)`;
+  if(!dragging)prog.value=Math.round(p*1000);
+  prog.style.setProperty('--v',(p*100).toFixed(1)+'%');
+  pct.textContent=Math.round(p*100)+'%';
+  drawTags(W,H);
+}
+
+function drawTags(W,H){
+  const op=showTags?clamp((p-.74)/.18):0;
+  tagsEl.style.opacity=op;lines.style.opacity=op;
+  if(op===0){lines.innerHTML='';return;}
+  const num=W<620;tagsEl.classList.toggle('num',num);
+  const sr=stage.getBoundingClientRect();
+  const off=Math.min(Math.max(W*.3,220),390);
+  const pts=L.map(q=>{const r=q.an.getBoundingClientRect();return{q,x:r.left+r.width/2-sr.left,y:r.top+r.height/2-sr.top};});
+  [-1,1].forEach(side=>{
+    const g=pts.filter(o=>o.q.side===side).sort((m,n)=>m.y-n.y);
+    g.forEach((o,i)=>{o.ly=Math.max(o.y,i?g[i-1].ly+30:16);});
+    const over=g.length?g[g.length-1].ly-(H-16):0;
+    if(over>0)g.forEach(o=>o.ly-=over);
+  });
+  lines.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  lines.innerHTML=pts.map(o=>{
+    const sd=o.q.side;
+    const cx=num?o.x+sd*30:W/2+sd*off;
+    const ly=num?o.y:o.ly;
+    o.q.tg.style.left=cx.toFixed(1)+"px";o.q.tg.style.top=ly.toFixed(1)+'px';
+    const ex=num?cx:cx-sd*22;
+    return `<path d="M${o.x.toFixed(1)},${o.y.toFixed(1)} L${ex.toFixed(1)},${ly.toFixed(1)} L${(cx-sd*4).toFixed(1)},${ly.toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1"/><circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="3" fill="#ff5a1f"/>`;
+  }).join('');
+}
+
+function setHands(){
+  const d=new Date();
+  const sec=d.getSeconds()+(reduced?0:d.getMilliseconds()/1000),min=d.getMinutes()+sec/60,hr=d.getHours()%12+min/60;
+  sh.setAttribute('transform',`rotate(${sec*6} 120 120)`);
+  mh.setAttribute('transform',`rotate(${min*6} 120 120)`);
+  hh.setAttribute('transform',`rotate(${hr*30} 120 120)`);
+}
+
+function frame(ts){
+  const dt=Math.min(.05,(ts-last)/1000);last=ts;
+  if(playing){tc=(tc+dt)%CYC;p=seg(tc);}
+  else if(target!==null){const dir=Math.sign(target-p),np=p+dir*dt/1.8;if((target-np)*dir<=0){p=target;target=null;}else p=np;}
+  apply();setHands();
+  requestAnimationFrame(frame);
+}
+
+playB.addEventListener('click',()=>{playing=!playing;target=null;if(playing)tc=p>=1?3.2:p*3.2;setPlayIcon();});
+prog.addEventListener('input',()=>{stop();target=null;p=prog.value/1000;});
+prog.addEventListener('pointerdown',()=>{dragging=true;});
+addEventListener('pointerup',()=>{dragging=false;});
+document.getElementById('open').addEventListener('click',()=>{stop();target=1;});
+document.getElementById('close').addEventListener('click',()=>{stop();target=0;});
+tgB.addEventListener('click',()=>{showTags=!showTags;tgB.setAttribute('aria-pressed',showTags);});
+let sx=null;
+stage.addEventListener('pointerdown',e=>{sx=e.clientX;stop();target=null;stage.setPointerCapture(e.pointerId);});
+stage.addEventListener('pointermove',e=>{if(sx===null)return;p=clamp(p+(e.clientX-sx)/(stage.clientWidth*.6));sx=e.clientX;});
+stage.addEventListener('pointerup',()=>{sx=null;});
+stage.addEventListener('pointercancel',()=>{sx=null;});
+
+setPlayIcon();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

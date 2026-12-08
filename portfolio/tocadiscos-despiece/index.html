@@ -169,53 +169,59 @@ const matO={cu:C[0],cv:C[1],z0:14,z1:18,R:121,rIn:12,top:'#a9a9a9',side:G4,cut:'
   prof:[[12,18],[121,18],[121,14],[12,14]],
   decor:({arc,sector})=>[111,103,89,74,58].map(R=>`<path d="${arc(R,18)}" fill="none" stroke="#7d7d7d" stroke-width="2"/>`).join('')+`<path d="${sector(40,18)}" fill="${G2}" stroke="${INK}" stroke-width=".7"/><path d="${sector(12,18)}" fill="${G4}" stroke="${INK}" stroke-width=".8"/>`};
 
-// a 45 rpm single that drops on at the end; its label turns with the platter
-function recordSvg(deg){
-  const z1=20,[x,y]=P(C[0],C[1],z1),pp=(r,t)=>P(C[0]+r*Math.cos(t),C[1]+r*Math.sin(t),z1);
-  let h=cyl(C[0],C[1],18,z1,88,{side:'#1b1b1b',top:'#272727',sw:1.1});
+// a 45 rpm single that drops on at the end, threading over the spindle and the 45 adapter;
+// its label turns with the platter
+function recordSvg(deg,zr){
+  const z1=zr+2,[x,y]=P(C[0],C[1],z1),pp=(r,t)=>P(C[0]+r*Math.cos(t),C[1]+r*Math.sin(t),z1);
+  let h=disc({cu:C[0],cv:C[1],z0:zr,z1,R:88,rIn:19,top:'#272727',side:'#1b1b1b',sw:1.1},0);
   h+=[84,80,74,66,57,47].map(r=>`<path d="${ellD(x,y,r,k*r)}" fill="none" stroke="#3b3b3b" stroke-width=".8"/>`).join('');
   const sheen=(b0,b1,r0,r1)=>{const o=[],i=[];for(let j=0;j<=12;j++){const b=(b0+(b1-b0)*j/12)*D2R;o.push([x+r1*Math.cos(b),y+k*r1*Math.sin(b)]);i.push([x+r0*Math.cos(b),y+k*r0*Math.sin(b)]);}return `<path d="${poly(o.concat(i.reverse()))}" fill="#5a5a5a" opacity=".55"/>`;};
   h+=sheen(198,232,42,84)+sheen(18,52,42,84);
-  h+=`<path d="${ellD(x,y,30,k*30)}" fill="${G1}" stroke="${INK}" stroke-width=".8"/><path d="${ellD(x,y,27,k*27)}" fill="none" stroke="${G3}" stroke-width=".6"/>`;
+  h+=`<path d="${ellD(x,y,30,k*30)+ellD(x,y,19,k*19)}" fill="${G1}" fill-rule="evenodd" stroke="${INK}" stroke-width=".8"/><path d="${ellD(x,y,27,k*27)}" fill="none" stroke="${G3}" stroke-width=".6"/>`;
   const t=deg*D2R;
   h+=ln(pp(21,t),pp(28,t),2.2);
   const ar=[];for(let j=0;j<=10;j++)ar.push(pp(24,t+1.3+j*.1));h+=`<path d="M${ar.map(p=>f(p[0])+','+f(p[1])).join('L')}" fill="none" stroke="${G3}" stroke-width="2.4"/>`;
   const dt=pp(24,t+Math.PI);h+=`<circle cx="${f(dt[0])}" cy="${f(dt[1])}" r="1.6" fill="${INK}"/>`;
-  h+=`<path d="${ellD(x,y,19,k*19)}" fill="#111" stroke="${INK}" stroke-width=".8"/>`;
   return h;
 }
+// spindle and adapter cut at a height, so what sits below the falling record is covered and what rises above shows
+const segCyl=(z0,z1,R,o,lo,hi)=>{const a=Math.max(z0,lo),b=Math.min(z1,hi);return b-a>.05?cyl(C[0],C[1],a,b,R,o):'';};
+const cone=()=>{const [x,y]=P(C[0],C[1],44);return `<path d="M${f(x-3.2)},${f(y)}L${f(x)},${f(y-8)}L${f(x+3.2)},${f(y)}Z" fill="${W}" stroke="${INK}" stroke-width="1"/>`;};
+const AD1={knurl:20,hole:4},AD2={side:G1,hole:3.6};
+const stackBelow=zr=>segCyl(14,44,3.2,{side:W},-99,zr)+(zr>=52?cone():'')+segCyl(18,31,16,AD1,-99,zr)+segCyl(31,35,8,AD2,-99,zr);
+const stackAbove=zr=>{const lo=zr+2;return segCyl(18,31,16,AD1,lo,99)+segCyl(31,35,8,AD2,lo,99)+segCyl(14,44,3.2,{side:W},Math.max(lo,35),99)+(lo<=48?cone():'');};
 
 // parts: lay = 'u' under the plinth (moves down) or 'o' over it (moves up); o = stagger order; dz = travel
 const parts=[
- {id:'motor',lay:'u',o:1,dz:-235,an:[-125,-95,-80],svg:cyl(-125,-95,-80,-22,24,{hatch:1})+cyl(-125,-95,-22,-17,34,{side:G1})+cyl(-125,-95,-17,-14,4,{})},
- {id:'iax',lay:'u',o:1.6,dz:-128,an:[-88,-50,-48],svg:cyl(-88,-50,-46,-18,2.5,{})+cyl(-88,-50,-48,-46,6,{side:G1,hole:2.5})},
- {id:'idler',lay:'u',o:2,dz:-185,an:[-88,-50,-36],svg:cyl(-88,-50,-36,-29,21,{side:G4,top:G2,hole:6,holeFill:W})},
- {id:'fbl',lay:'u',o:0,dz:-185,an:[-158,-124,-34],svg:spring(-158,-124,-24,-15,6)+cyl(-158,-124,-34,-24,12,{side:G3,top:G2})},
- {id:'fbr',lay:'u',o:0,dz:-185,an:[158,-124,-34],svg:spring(158,-124,-24,-15,6)+cyl(158,-124,-34,-24,12,{side:G3,top:G2})},
- {id:'pin',lay:'u',o:1.2,dz:-190,an:[168,40,-60],svg:ln(P(168,40,-56),P(168,40,-15),2.4)+spring(168,40,-48,-20,4.5)+cyl(168,40,-60,-56,5.5,{side:G1})},
- {id:'sspr',lay:'u',o:.8,dz:-62,an:[-138,120,-33],svg:spring(-138,120,-30,-16,5)+cyl(-138,120,-33,-30,8,{side:G1,hole:3})},
- {id:'fl',lay:'u',o:0,dz:-95,an:[-158,124,-34],svg:spring(-158,124,-24,-15,6)+cyl(-158,124,-34,-24,12,{side:G3,top:G2})},
- {id:'fr',lay:'u',o:0,dz:-95,an:[158,124,-34],svg:spring(158,124,-24,-15,6)+cyl(158,124,-34,-24,12,{side:G3,top:G2})},
- ...[[30,-135],[95,20],[-10,135],[120,135],[-150,10],[-160,-128]].map(([u,v],i)=>({id:'sc'+i,lay:'o',o:.5+i*.25,dz:26+(i%3)*8,an:[u,v,3],svg:screw(u,v),screw:1})),
- {id:'plate',lay:'o',o:1,dz:34,sv:P(52,0),an:[162,40,4],svg:extrude(lever,0,4,W,G1,1)+hole(156,-42,3,W,4)+hole(164,130,3,W,4)+slot(P(159,-18,4),P(165,52,4),3.5)+[0,1,2,3,4,5,6].map(i=>ln(P(155+i*2.6,92+i*.6,4),P(155+i*2.6,92+i*.6+(i%3?4:7),4),.6)).join('')+extrude(rr(150,-32,161,-16,2,2),4,10,W,G2,.9)},
- {id:'rest',lay:'o',o:1.4,dz:74,an:[RC[0],RC[1],16],svg:extrude(restPl,0,16,W,G2,1)+ln(P(...add(RC,a,-5),16),P(...add(RC,a,5),16),.9)},
- {id:'lift',lay:'o',o:1.6,dz:62,an:[112,62,26],svg:cyl(112,62,0,26,7,{hatch:1})+cyl(112,62,26,30,10,{side:G1})},
- {id:'cam',lay:'o',o:1,dz:26,an:[PV[0],PV[1],2],svg:extrude(camPl,0,2.5,G1,G2,1)+hole(PV[0],PV[1],8,W,2.5)},
- {id:'spr',lay:'o',o:1.4,dz:50,an:[PV[0],PV[1],12],svg:spring(PV[0],PV[1],2.5,13,9)},
- {id:'ring',lay:'o',o:1.8,dz:78,an:[PV[0],PV[1],8],svg:cyl(PV[0],PV[1],0,8,21,{knurl:22,hole:8,holeFill:G2})},
- {id:'col',lay:'o',o:2.6,dz:104,an:[PV[0],PV[1],16],svg:cyl(PV[0],PV[1],8,16,9,{hatch:1,hole:3})},
- {id:'clip',lay:'o',o:3.2,dz:130,an:[PV[0],PV[1],18],svg:cyl(PV[0],PV[1],16.5,18,7,{side:G2,hole:3.4,holeFill:W})},
- {id:'cart',lay:'o',o:3.6,dz:160,dyn:1,svg:GEO.cart},
- {id:'platter',lay:'o',o:2.4,dz:68,an:[C[0],C[1],14],mk:wd=>cyl(C[0],C[1],-36,4,9,{hatch:1})+disc(platterO,wd)},
- {id:'fan',lay:'o',o:1.2,dz:26,an:[-138,120,3],svg:extrude(fan,0,3,W,G1,1)+[0,3,6,9].map(i=>{const t=(-132+i*9)*Math.PI/180;return ln(P(-138+24*Math.cos(t),120+24*Math.sin(t),3),P(-138+32*Math.cos(t),120+32*Math.sin(t),3),.8);}).join('')},
- {id:'knob',lay:'o',o:2.2,dz:58,an:[-138,120,20],svg:cyl(-138,120,3,9,5,{})+cyl(-138,120,9,22,13,{knurl:16})+ln(P(-138,120,22),P(-138+11*Math.cos(-.5),120+11*Math.sin(-.5),22),1.4)},
- {id:'mat',lay:'o',o:4,dz:172,an:[C[0],C[1],18],mk:wd=>disc(matO,wd)},
- {id:'washer',lay:'o',o:5,dz:222,an:[C[0],C[1],19],svg:cyl(C[0],C[1],18,19.5,11,{side:G1,hole:3.5})},
- {id:'spindle',lay:'o',o:5.6,dz:258,an:[C[0],C[1],44],svg:cyl(C[0],C[1],14,44,3.2,{side:W})+(()=>{const [x,y]=P(C[0],C[1],44);return `<path d="M${f(x-3.2)},${f(y)}L${f(x)},${f(y-8)}L${f(x+3.2)},${f(y)}Z" fill="${W}" stroke="${INK}" stroke-width="1"/>`;})()},
+ {id:'motor',lay:'u',o:0.6,dz:-235,an:[-125,-95,-80],svg:cyl(-125,-95,-80,-22,24,{hatch:1})+cyl(-125,-95,-22,-17,34,{side:G1})+cyl(-125,-95,-17,-14,4,{})},
+ {id:'iax',lay:'u',o:2.6,dz:-128,an:[-88,-50,-48],svg:cyl(-88,-50,-46,-18,2.5,{})+cyl(-88,-50,-48,-46,6,{side:G1,hole:2.5})},
+ {id:'idler',lay:'u',o:1.4,dz:-185,an:[-88,-50,-36],svg:cyl(-88,-50,-36,-29,21,{side:G4,top:G2,hole:6,holeFill:W})},
+ {id:'fbl',lay:'u',o:1.8,dz:-185,an:[-158,-124,-34],svg:spring(-158,-124,-24,-15,6)+cyl(-158,-124,-34,-24,12,{side:G3,top:G2})},
+ {id:'fbr',lay:'u',o:1.8,dz:-185,an:[158,-124,-34],svg:spring(158,-124,-24,-15,6)+cyl(158,-124,-34,-24,12,{side:G3,top:G2})},
+ {id:'pin',lay:'u',o:1,dz:-190,an:[168,40,-60],svg:ln(P(168,40,-56),P(168,40,-15),2.4)+spring(168,40,-48,-20,4.5)+cyl(168,40,-60,-56,5.5,{side:G1})},
+ {id:'sspr',lay:'u',o:3.2,dz:-62,an:[-138,120,-33],svg:spring(-138,120,-30,-16,5)+cyl(-138,120,-33,-30,8,{side:G1,hole:3})},
+ {id:'fl',lay:'u',o:2.2,dz:-95,an:[-158,124,-34],svg:spring(-158,124,-24,-15,6)+cyl(-158,124,-34,-24,12,{side:G3,top:G2})},
+ {id:'fr',lay:'u',o:2.2,dz:-95,an:[158,124,-34],svg:spring(158,124,-24,-15,6)+cyl(158,124,-34,-24,12,{side:G3,top:G2})},
+ ...[[30,-135],[95,20],[-10,135],[120,135],[-150,10],[-160,-128]].map(([u,v],i)=>({id:'sc'+i,lay:'o',o:3.6+i*.25,dz:26+(i%3)*8,an:[u,v,3],svg:screw(u,v),screw:1})),
+ {id:'plate',lay:'o',o:3,dz:34,sv:P(52,0),an:[162,40,4],svg:extrude(lever,0,4,W,G1,1)+hole(156,-42,3,W,4)+hole(164,130,3,W,4)+slot(P(159,-18,4),P(165,52,4),3.5)+[0,1,2,3,4,5,6].map(i=>ln(P(155+i*2.6,92+i*.6,4),P(155+i*2.6,92+i*.6+(i%3?4:7),4),.6)).join('')+extrude(rr(150,-32,161,-16,2,2),4,10,W,G2,.9)},
+ {id:'rest',lay:'o',o:2.4,dz:74,an:[RC[0],RC[1],16],svg:extrude(restPl,0,16,W,G2,1)+ln(P(...add(RC,a,-5),16),P(...add(RC,a,5),16),.9)},
+ {id:'lift',lay:'o',o:1.8,dz:62,an:[112,62,26],svg:cyl(112,62,0,26,7,{hatch:1})+cyl(112,62,26,30,10,{side:G1})},
+ {id:'cam',lay:'o',o:5.2,dz:26,an:[PV[0],PV[1],2],svg:extrude(camPl,0,2.5,G1,G2,1)+hole(PV[0],PV[1],8,W,2.5)},
+ {id:'spr',lay:'o',o:4.6,dz:50,an:[PV[0],PV[1],12],svg:spring(PV[0],PV[1],2.5,13,9)},
+ {id:'ring',lay:'o',o:4,dz:78,an:[PV[0],PV[1],8],svg:cyl(PV[0],PV[1],0,8,21,{knurl:22,hole:8,holeFill:G2})},
+ {id:'col',lay:'o',o:3.4,dz:104,an:[PV[0],PV[1],16],svg:cyl(PV[0],PV[1],8,16,9,{hatch:1,hole:3})},
+ {id:'clip',lay:'o',o:2.8,dz:130,an:[PV[0],PV[1],18],svg:cyl(PV[0],PV[1],16.5,18,7,{side:G2,hole:3.4,holeFill:W})},
+ {id:'cart',lay:'o',o:2,dz:160,dyn:1,svg:GEO.cart},
+ {id:'platter',lay:'o',o:3.4,dz:68,an:[C[0],C[1],14],mk:wd=>cyl(C[0],C[1],-36,4,9,{hatch:1})+disc(platterO,wd)},
+ {id:'fan',lay:'o',o:2,dz:26,an:[-138,120,3],svg:extrude(fan,0,3,W,G1,1)+[0,3,6,9].map(i=>{const t=(-132+i*9)*Math.PI/180;return ln(P(-138+24*Math.cos(t),120+24*Math.sin(t),3),P(-138+32*Math.cos(t),120+32*Math.sin(t),3),.8);}).join('')},
+ {id:'knob',lay:'o',o:1,dz:58,an:[-138,120,20],svg:cyl(-138,120,3,9,5,{})+cyl(-138,120,9,22,13,{knurl:16})+ln(P(-138,120,22),P(-138+11*Math.cos(-.5),120+11*Math.sin(-.5),22),1.4)},
+ {id:'mat',lay:'o',o:2.4,dz:172,an:[C[0],C[1],18],mk:wd=>disc(matO,wd)},
+ {id:'washer',lay:'o',o:1.6,dz:222,an:[C[0],C[1],19],svg:cyl(C[0],C[1],18,19.5,11,{side:G1,hole:3.5})},
+ {id:'spindle',lay:'o',o:0.8,dz:258,an:[C[0],C[1],44],svg:cyl(C[0],C[1],14,44,3.2,{side:W})+(()=>{const [x,y]=P(C[0],C[1],44);return `<path d="M${f(x-3.2)},${f(y)}L${f(x)},${f(y-8)}L${f(x+3.2)},${f(y)}Z" fill="${W}" stroke="${INK}" stroke-width="1"/>`;})()},
  {id:'record',lay:'o',o:0,dz:0,an:[C[0],C[1],20],rec:1,svg:''},
- {id:'adapter',lay:'o',o:6.4,dz:310,an:[C[0],C[1],30],svg:cyl(C[0],C[1],18,31,16,{knurl:20,hole:4})+cyl(C[0],C[1],31,35,8,{side:G1,hole:3.6})},
- {id:'arm',lay:'o',o:4.6,dz:214,dyn:1,svg:GEO.arm},
- {id:'cw',lay:'o',o:5.4,dz:214,sl:62,dyn:1,svg:GEO.cw}
+ {id:'adapter',lay:'o',o:0,dz:310,an:[C[0],C[1],30],svg:cyl(C[0],C[1],18,31,16,{knurl:20,hole:4})+cyl(C[0],C[1],31,35,8,{side:G1,hole:3.6})},
+ {id:'arm',lay:'o',o:1.2,dz:214,dyn:1,svg:GEO.arm},
+ {id:'cw',lay:'o',o:0.4,dz:214,sl:62,dyn:1,svg:GEO.cw}
 ];
 
 const art=document.getElementById('art');
@@ -259,10 +265,12 @@ function apply(){
   parts.forEach(q=>{
     if(q.rec){
       q.tx=0;q.ty=0;q.ax.setAttribute('opacity','0');
-      if(fin.rec<=0){q.g.setAttribute('display','none');return;}
+      const on=fin.rec>0;
+      ['adapter','spindle'].forEach(id=>on?byId[id].g.setAttribute('display','none'):byId[id].g.removeAttribute('display'));
+      if(!on){q.g.setAttribute('display','none');return;}
       q.g.removeAttribute('display');
-      const key=Math.round(fin.spin*2)%720;if(key!==q.wk||!q.g.firstChild){q.wk=key;q.g.innerHTML=recordSvg(fin.spin);}
-      q.g.setAttribute('transform',`translate(0 ${f(-120*(1-fin.rec))})`);q.g.setAttribute('opacity',f(clamp(fin.rec*2.5)));
+      const zr=18+120*(1-fin.rec),key=Math.round(fin.spin*2)%720+'/'+Math.round(zr*4);
+      if(key!==q.wk){q.wk=key;q.g.innerHTML=stackBelow(zr)+`<g opacity="${f(clamp(fin.rec*2.5))}">`+recordSvg(fin.spin,zr)+'</g>'+stackAbove(zr);}
       return;
     }
     const lt=ease(clamp((p-q.o*.045)/.62));

@@ -265,60 +265,82 @@ def build(ev):
     tr = Track(T['CYC'])
     PAN = {0: -0.1, 1: 0.45, 2: 0.25, 3: -0.35}
     WOUT = {'h': (0.75, 0.7), 'm': (0.55, 1.0), 'l': (0.4, 1.35)}
+    SFX = 0.62  # everything but the tune sits about 4 dB lower than in the first mix
     for p in ev['parts']:
         w, pan = p['w'], PAN[p['g']]
         d, br = WOUT[w]
         # leaving
-        tr.add(p['dep'] - 0.05, whoosh_out(d, br * rng.uniform(.9, 1.1)), {'h': .32, 'm': .2, 'l': .12}[w], pan)
-        # coming back: slow-motion whoosh into the landing; the final snap is quicker and brighter
-        land = p['land']
-        snap = land > T['T4'] + 5.5
-        dur = 0.35 if snap else {'h': 1.4, 'm': 1.0, 'l': 0.7}[w]
-        tr.add(land - dur, whoosh_in(dur, 380 if snap else 220, 2600 if snap else 1100), {'h': .26, 'm': .16, 'l': .1}[w] * (1.3 if snap else 1), pan)
-        g = 1.12 if snap else 1.0
+        tr.add(p['dep'] - 0.05, whoosh_out(d, br * rng.uniform(.9, 1.1)), SFX * {'h': .32, 'm': .2, 'l': .12}[w], pan)
+    # coming back, group by group: one long slow-motion breath per group, from when its first part starts
+    # moving to when its last part touches down, so the whooshes follow what is seen instead of piling up
+    for g in sorted({p['g'] for p in ev['parts']}):
+        ps = [p for p in ev['parts'] if p['g'] == g]
+        b0, b1 = min(p['back'] for p in ps), max(p['land'] for p in ps)
+        n = int((b1 - b0) * SR)
+        u = np.linspace(0, 1, n)
+        s = sweep_noise(b1 - b0, 200, 900, 0.7, lambda u: np.sin(np.pi * np.minimum(u * 1.4, 1) / 2) ** 2 * (1 - np.exp(-(1 - u) * 25)))
+        tr.add(b0, s, SFX * 0.14, PAN[g])
+    # touch-downs, exactly when each part visibly reaches home; parts landing together (left and right feet,
+    # springs) share one sound instead of doubling up
+    hits = sorted(ev['parts'], key=lambda p: p['land'])
+    done = []
+    for p in hits:
+        w, pan, land = p['w'], PAN[p['g']], p['land']
+        same = [q for q in done if abs(q['land'] - land) < 0.03 and q['w'] == w]
+        done.append(p)
+        if same:
+            continue
         if w == 'h':
-            tr.add(land, thunk(rng.uniform(78, 96)), 0.4 * g, pan)
+            tr.add(land, thunk(rng.uniform(78, 96)), SFX * 0.4, pan)
         elif w == 'm':
-            tr.add(land, clack(rng.uniform(780, 1050)), 0.26 * g, pan)
+            tr.add(land, clack(rng.uniform(780, 1050)), SFX * 0.26, pan)
         else:
-            tr.add(land, tick(rng.uniform(3000, 4200)), 0.22 * g, pan)
+            tr.add(land, tick(rng.uniform(3000, 4200)), SFX * 0.22, pan)
+        if p.get('settle'):  # a small hop before it settles
+            tr.add(p['settle'], tick(rng.uniform(2400, 3000)), SFX * 0.08, pan)
     # the bed: room tone throughout, a soft pad until the needle drops
-    tr.add(0, room(T['CYC']), 0.006)
-    tr.add(0, pad(T['T9'] + 0.3), 0.045)
+    tr.add(0, room(T['CYC']), SFX * 0.006)
+    tr.add(0, pad(T['T9'] + 0.3), SFX * 0.045)
     # camera: airy pull-back at the start, a low swell as it pushes in
-    tr.add(0, sweep_noise(1.9, 900, 260, 0.8, lambda u: np.sin(np.pi * u) ** 1.2), 0.07)
-    tr.add(T['T4'], sweep_noise(4.4, 120, 420, 0.9, lambda u: np.sin(np.pi * u / 1.05) ** 2), 0.09)
+    tr.add(0, sweep_noise(1.9, 900, 260, 0.8, lambda u: np.sin(np.pi * u) ** 1.2), SFX * 0.07)
+    tr.add(T['T4'], sweep_noise(5.6, 120, 420, 0.9, lambda u: np.sin(np.pi * u / 1.05) ** 2), SFX * 0.09)
     # names: a marimba note for each, climbing a D major pentatonic
     penta = [74, 76, 78, 81, 83, 86, 88, 90, 93, 95]
     for i, at in enumerate(ev['labels']):
-        tr.add(at, marimba(midi(penta[(i * 3) % len(penta)] - (12 if i % 4 == 3 else 0))), 0.13, 0.35 if i % 2 else -0.35)
+        tr.add(at, marimba(midi(penta[(i * 3) % len(penta)] - (12 if i % 4 == 3 else 0))), SFX * 0.15, 0.35 if i % 2 else -0.35)
     # the record: falls, lands with a soft flop and a tiny bounce
-    tr.add(T['T6'], whoosh_in(T['land'] - T['T6'], 400, 1800), 0.2)
-    tr.add(T['land'], thunk(118, 0.16), 0.35)
-    tr.add(T['land'], fft_band(rng.standard_normal(int(.08 * SR)), 200, 2000) * env_ad(int(.08 * SR), .001, .04, 6), 0.25)
-    tr.add(T['land'] + 0.16, tick(2200), 0.08)
+    tr.add(T['T6'], whoosh_in(T['land'] - T['T6'], 400, 1800), SFX * 0.2)
+    tr.add(T['land'], thunk(118, 0.16), SFX * 0.35)
+    tr.add(T['land'], fft_band(rng.standard_normal(int(.08 * SR)), 200, 2000) * env_ad(int(.08 * SR), .001, .04, 6), SFX * 0.25)
+    tr.add(T['land'] + 0.16, tick(2200), SFX * 0.08)
     # start lever, motor, arm whir, needle down, crackle and the tune, needle up, arm back, record lifted off
-    tr.add(T['T7'], clack(620), 0.3, 0.3)
-    tr.add(T['T7'], hum(T['T11'] + 1.5 - T['T7'], 1.5, 1.5), 0.12)
-    tr.add(T['T7'] + 0.1, whir(T['T8'] - T['T7']), 0.07, 0.4)
-    tr.add(T['T9'], thunk(70, 0.12), 0.25, -0.05)
-    tr.add(T['T9'], tick(1500), 0.12)
+    tr.add(T['T7'], clack(620), SFX * 0.3, 0.3)
+    tr.add(T['T7'], hum(T['T11'] + 1.5 - T['T7'], 1.5, 1.5), SFX * 0.12)
+    tr.add(T['T7'] + 0.1, whir(T['T8'] - T['T7']), SFX * 0.07, 0.4)
+    tr.add(T['T9'], thunk(70, 0.12), SFX * 0.25, -0.05)
+    tr.add(T['T9'], tick(1500), SFX * 0.12)
     cr_d = T['T10'] - T['T9'] + 0.15
     cr = crackle(cr_d)
     cr *= np.minimum(1, np.arange(len(cr)) / (0.05 * SR)) * np.clip((len(cr) - np.arange(len(cr))) / (0.1 * SR), 0, 1)
-    tr.add(T['T9'], cr, 0.13)
+    tr.add(T['T9'], cr, SFX * 0.13)
     start = T['T9'] + 0.35
     tdur = T['T10'] + 0.45 - start
     tn = tune(tdur)
     fade = np.clip((len(tn) - np.arange(len(tn))) / (0.45 * SR), 0, 1) * np.minimum(1, np.arange(len(tn)) / (0.25 * SR))
     tr.add(start, tn * fade, 0.55)
-    tr.add(T['T10'], tick(1700), 0.12)
-    tr.add(T['T11'], whir(T['T12'] - T['T11']), 0.07, 0.4)
-    tr.add(T['T12'] - 0.05, clack(700), 0.2, 0.4)
-    tr.add(T['T12'], whoosh_out(0.8, 0.8), 0.18)
+    tr.add(T['T10'], tick(1700), SFX * 0.12)
+    tr.add(T['T11'], whir(T['T12'] - T['T11']), SFX * 0.07, 0.4)
+    tr.add(T['T12'] - 0.05, clack(700), SFX * 0.2, 0.4)
+    tr.add(T['T12'], whoosh_out(0.8, 0.8), SFX * 0.18)
     L, R = tr.L[:int(T['CYC'] * SR)], tr.R[:int(T['CYC'] * SR)]
-    pk = max(np.max(np.abs(L)), np.max(np.abs(R)))
-    return np.stack([L, R], 1) / pk * 0.89
+    # level set by the tune (same loudness as before), so lowering the effects really lowers them
+    a, b = int((T['T9'] + 0.6) * SR), int(T['T10'] * SR)
+    rms = np.sqrt(((L[a:b] + R[a:b]) ** 2 / 4).mean())
+    x = np.stack([L, R], 1) * (10 ** (-18 / 20) / rms)
+    pk = np.max(np.abs(x))
+    if pk > 0.9:  # gentle safety limit on the rare peak
+        x = np.where(np.abs(x) > 0.8, np.sign(x) * (0.8 + 0.15 * np.tanh((np.abs(x) - 0.8) / 0.15)), x)
+    return x
 
 
 def write(path, x):

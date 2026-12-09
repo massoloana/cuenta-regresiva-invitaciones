@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Despiece de tocadiscos</title>
 <meta name="claude:search" content="Animación de vista explosionada de un tocadiscos dibujado como ilustración técnica de manual: línea negra sobre papel blanco, grises planos y ejes punteados. Las piezas se separan hacia arriba y hacia abajo, el brazo se abre hacia un costado y cada pieza muestra su nombre en español con una línea punteada, como en una lámina de despiece. Al irse los nombres se vuelve a armar en cámara lenta mientras la vista se acerca, cae un disco de 45 y el tocadiscos lo toca; funciona en bucle y se puede recorrer arrastrando.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/SpecialElite.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* VOICE  hushed technical plate from a service manual, no words at all
    IDEA   the exploded-view page of a turntable manual, brought to life
    PICTURE the turntable in axonometric line art, parts travelling along dash-dot axes, named by dashed leaders
    COLOUR paper white, ink black, three flat greys; fixed in both themes (it is printed paper)
-   TYPE   part names only, Archivo Narrow, as the callouts of the plate
+   TYPE   part names only, Special Elite: typewritten callouts, as if typed onto the plate
    LAYOUT the drawing fills the sheet; two icon controls rest in the lower right corner */
+@font-face{font-family:"Special Elite";src:url(fonts/SpecialElite.woff2) format("woff2");font-display:block}
 :root{color-scheme:light;--paper:#ffffff;--ink:#161616}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--paper);overflow:hidden}
 #art{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
 #art:active{cursor:grabbing}
-#lab text{font-family:"Archivo Narrow","Arial Narrow",Arial,sans-serif;font-weight:500;fill:#161616;paint-order:stroke;stroke:#fff;stroke-linejoin:round}
+#lab text{font-family:"Special Elite","Courier New",monospace;font-weight:400;fill:#161616;paint-order:stroke;stroke:#fff;stroke-linejoin:round}
 .ctl{position:absolute;right:max(16px,3vw);bottom:max(16px,3vh);display:flex;align-items:center;gap:14px}
 button{width:44px;height:44px;border-radius:50%;border:1.4px solid var(--ink);background:var(--paper);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -252,7 +253,7 @@ const SNAP=.18;   // share of the reassembly left for the quick final snap
 const seg=t=>{if(t<T1)return 0;if(t<T2)return (t-T1)/T.open;if(t<T4)return 1;
   const u=t-T4;if(u<T.slow)return 1-(1-SNAP)*sine(u/T.slow*.9)/sine(.9);
   if(u<T.slow+T.snap){const v=(u-T.slow)/T.snap;return SNAP*(1-(.3*v+.7*v*v));}return 0;};
-const ZIN=.78;    // the push-in lands at 78% of the slow part
+const ZIN=.9;     // the push-in is aimed at 90% of the slow part (and held back further while parts are still out)
 const zoomAt=t=>t<T.out?1-sine(t/T.out):t<T4?0:t<T4+T.slow?sine((t-T4)/(T.slow*ZIN)):1;   // 0 = wide, 1 = close-up
 const labAt=t=>t<T2?0:t<T3?1:t<T4?1-(t-T3)/T.fade:0;
 const lseqAt=t=>t>=T2&&t<T4?t-T2:null;
@@ -266,7 +267,8 @@ const finAt=t=>({rec:t<T6?0:t<T7?clamp((t-T6)/(T.drop*.3)):t<T12?1:1-sine((t-T12
   low:t<T8?0:t<T9?sine((t-T8)/T.lower):t<T10?1:t<T11?1-sine((t-T10)/T.lift):0,
   spin:spinAt(t)});
 let zm=0,lo=null,lseq=null,fin={rec:0,h:1,play:0,low:0,spin:0},p=reduced?1:0,playing=!reduced,tc=0,last=performance.now(),dragging=false,manual=false,scrub=reduced;
-const setT=t=>{p=seg(t);zm=zoomAt(t);lo=labAt(t);lseq=lseqAt(t);fin=finAt(t);};
+let ct=0;
+const setT=t=>{ct=t;p=seg(t);zm=zoomAt(t);lo=labAt(t);lseq=lseqAt(t);fin=finAt(t);};
 if(!reduced)setT(0);
 const prog=document.getElementById('prog'),playB=document.getElementById('play');
 
@@ -282,9 +284,12 @@ const quint=x=>x<.5?16*x**5:1-((-2*x+2)**5)/2;
 const CURVE={h:quint,m:ease,l:ease};
 parts.forEach(q=>{const tm=TIM[q.id];if(!tm)return;q.s=GB[tm[0]]+GS[tm[0]]*tm[1];q.d=DUR[tm[2]];q.cv=CURVE[tm[2]];q.bn=BNC[tm[2]];q.w=tm[2];q.grp=tm[0];});
 // heavy parts start slowly and brake softly; small hardware is quicker and settles with a little bounce
-const ltOf=q=>{const x=clamp((p-q.s)/q.d);return q.cv(x)+(x>0&&x<.18?q.bn*Math.sin(x/.18*Math.PI)*(1-x/.18):0);};
+const ltAt=(q,pp)=>{const x=clamp((pp-q.s)/q.d);return q.cv(x)+(x>0&&x<.18?q.bn*Math.sin(x/.18*Math.PI)*(1-x/.18):0);};
+const ltOf=q=>ltAt(q,p);
+// the cut-away of platter and mat opens and heals once, together, following the platter but without its bounce
+const cutAt=pp=>{const q=byId.platter;return 80*quint(clamp((pp-q.s)/q.d));};
 function apply(){
-  const armT=clamp(ltOf(byId.arm));
+  const armT=clamp(ltOf(byId.arm)),cut=Math.round(cutAt(p)*2)/2;
   if(geoAt(SWING*armT+PLAY*fin.play))['arm','cart','cw'].forEach(id=>{byId[id].g.innerHTML=GEO[id];byId[id].a0=GEO.an[id];});
   parts.forEach(q=>{
     if(q.rec){
@@ -298,7 +303,7 @@ function apply(){
       return;
     }
     const lt=ltOf(q);
-    if(q.mk){const wk=Math.round(80*clamp(lt)*2);if(wk!==q.wk){q.wk=wk;q.g.innerHTML=q.mk(wk/2);}}
+    if(q.mk&&cut!==q.wk){q.wk=cut;q.g.innerHTML=q.mk(cut);}
     let dx=0,dy=-q.dz*lt;
     if(q.sl){dx+=GEO.back[0]*q.sl*lt;dy+=GEO.back[1]*q.sl*lt;}
     if(q.sv){dx+=q.sv[0]*lt;dy+=q.sv[1]*lt;}
@@ -348,7 +353,7 @@ const NS='http://www.w3.org/2000/svg',labG=document.getElementById('lab');
 const DW=520,YC=-62,VBH=800;            // drawing width and vertical centre, in drawing units
 let sc=1,hw=270,fs=11,fpx=13,top=-452,bot=348,colPx=0,narrow=false;
 const mctx=document.createElement('canvas').getContext('2d');
-const measure=s=>{mctx.font=`500 ${fpx}px "Archivo Narrow","Arial Narrow",Arial,sans-serif`;return mctx.measureText(s).width;};
+const measure=s=>{mctx.font=`400 ${fpx}px "Special Elite","Courier New",monospace`;return mctx.measureText(s).width;};
 const LBS=LB.map(([id,txt,side,an])=>{
   const g=document.createElementNS(NS,'g'),l=document.createElementNS(NS,'line'),hd=document.createElementNS(NS,'path'),tx=document.createElementNS(NS,'text');
   l.setAttribute('stroke','#161616');hd.setAttribute('fill','#161616');
@@ -359,7 +364,7 @@ const LBS=LB.map(([id,txt,side,an])=>{
 const split=s=>{const w=s.split(' ');if(w.length<2)return [s];let best=[s],bd=1e9;for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),b=w.slice(i).join(' ');const d=Math.max(measure(a),measure(b));if(d<bd){bd=d;best=[a,b];}}return best;};
 function fit(){
   const cw=art.clientWidth,ch=art.clientHeight;if(!cw||!ch)return;
-  narrow=cw<700;fpx=narrow?11:13;
+  narrow=cw<700;fpx=narrow?10.5:12.5;
   const m=narrow?10:24,gp=narrow?8:28;
   LBS.forEach(o=>{o.lines=narrow&&measure(o.txt)>60?split(o.txt):[o.txt];o.wpx=Math.max(...o.lines.map(measure));});
   colPx=Math.max(...LBS.map(o=>o.wpx));
@@ -377,7 +382,7 @@ function fit(){
   });
 }
 const ro=new ResizeObserver(fit);ro.observe(art);fit();
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+if(document.fonts){document.fonts.load('13px "Special Elite"').then(()=>{fit();if(!manual)apply();});}
 function labels(){
   const op=lo===null?clamp((p-.8)/.15):lo;
   labG.setAttribute('opacity',f(op));
@@ -420,9 +425,45 @@ function syncAudio(){
 sndB.addEventListener('click',()=>{sound=!sound;sicon();syncAudio();});
 const cam=document.getElementById('cam');
 const CAMX=0,CAMY=-8;
+// the camera never pushes in faster than the parts come home: every frame, the zoom is held under the largest
+// one that still keeps every part in shot, and that limit is itself smoothed so the camera never lurches
+const BB=[];   // each part's extent at rest, in drawing units
+function measureParts(){
+  const tmp=document.createElementNS(NS,'g');L.o.appendChild(tmp);
+  const g2=geo(rot(a,SWING));
+  parts.forEach(q=>{if(q.rec)return;let b=q.g.getBBox();b={x0:b.x,y0:b.y,x1:b.x+b.width,y1:b.y+b.height};
+    if(q.dyn){tmp.innerHTML=g2[q.id];const c=tmp.getBBox();b={x0:Math.min(b.x0,c.x),y0:Math.min(b.y0,c.y),x1:Math.max(b.x1,c.x+c.width),y1:Math.max(b.y1,c.y+c.height)};}
+    BB.push([q,b]);});
+  tmp.remove();
+  const b=document.getElementById('base').getBBox();BB.push([null,{x0:b.x,y0:b.y,x1:b.x+b.width,y1:b.y+b.height}]);
+}
+const offAt=(q,pp)=>{const lt=ltAt(q,pp);let dx=0,dy=-q.dz*lt;if(q.sl){dx+=GEO.back[0]*q.sl*lt;dy+=GEO.back[1]*q.sl*lt;}if(q.sv){dx+=q.sv[0]*lt;dy+=q.sv[1]*lt;}return [dx,dy];};
+function fitZ(pp,vb){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  BB.forEach(([q,b])=>{const [dx,dy]=q&&q.s!==undefined?offAt(q,pp):[0,0];x0=Math.min(x0,b.x0+dx);x1=Math.max(x1,b.x1+dx);y0=Math.min(y0,b.y0+dy);y1=Math.max(y1,b.y1+dy);});
+  const m=vb.height*.045,lim=(edge,v,c)=>(v-c)*(edge-c)>0?(edge-c)/(v-c):1e9;
+  return Math.max(1,Math.min(lim(vb.x+m,x0,CAMX),lim(vb.x+vb.width-m,x1,CAMX),lim(vb.y+m,y0,CAMY),lim(vb.y+vb.height-m,y1,CAMY)));
+}
+let plan=null,planKey='';
+const PDT=1/60;
+function camPlan(vb,zmax){
+  const key=vb.width.toFixed(1)+'x'+vb.height.toFixed(1);if(key===planKey)return;planKey=key;
+  if(!BB.length)measureParts();
+  const n=Math.ceil(CYC/PDT)+1,env=new Float64Array(n),r=(zmax-1)/1.6*PDT;
+  for(let i=0;i<n;i++)env[i]=fitZ(seg(i*PDT),vb);
+  for(let i=1;i<n;i++)env[i]=Math.min(env[i],env[i-1]+r);
+  for(let i=n-2;i>=0;i--)env[i]=Math.min(env[i],env[i+1]+r);
+  // ease the corners of the limit, then make sure smoothing never lets it exceed the fit
+  const sm=new Float64Array(n),W=12;
+  for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-W);j<=Math.min(n-1,i+W);j++){s+=env[j];c++;}sm[i]=Math.min(s/c,env[i]);}
+  plan=sm;
+}
+const planAt=t=>{const u=t/PDT,i=Math.floor(u),fr=u-i;if(i>=plan.length-1)return plan[plan.length-1];return plan[i]*(1-fr)+plan[i+1]*fr;};
 function camera(){
   const vb=art.viewBox.baseVal,zmax=Math.max(1,Math.min(vb.width*.9/470,vb.height*.75/250,2.4));
-  const z=1+(zmax-1)*zm;
+  camPlan(vb,zmax);
+  let z=1+(zmax-1)*zm;
+  z=Math.min(z,scrub?fitZ(p,vb):planAt(ct));
   cam.setAttribute('transform',`translate(${f(CAMX)} ${f(CAMY)}) scale(${z.toFixed(4)}) translate(${f(-CAMX)} ${f(-CAMY)})`);
 }
 function frame(ts){
@@ -442,9 +483,14 @@ const takeOver=()=>{stop();scrub=true;};
 function events(){
   const ev={T:{T1,T2,T3,T4,T5,T6,T7,T8,T9,T10,T11,T12,CYC,land:T6+.78*T.drop},parts:[],labels:[]};
   const dt=1/500;
-  parts.forEach(q=>{if(q.s===undefined)return;let dep=null,land=null;
-    for(let t=0;t<CYC;t+=dt){const x=(seg(t)-q.s)/q.d;if(dep===null&&t<T4&&x>0)dep=t;if(land===null&&t>T4&&x<=0){land=t;break;}}
-    ev.parts.push({id:q.id,w:q.w,g:q.grp,dep,land});});
+  parts.forEach(q=>{if(q.s===undefined)return;let dep=null,back=null,land=null,settle=null,peak=0;
+    const off=t=>{const [dx,dy]=offAt(q,seg(t));return Math.hypot(dx,dy);},far=Math.abs(q.dz);
+    for(let t=0;t<CYC;t+=dt){const d=off(t);
+      if(dep===null&&t<T4&&d>1)dep=t;
+      if(t>T4){if(back===null&&d<far*.97)back=t;
+        if(land===null&&d<1.2)land=t;
+        else if(land!==null){peak=Math.max(peak,d);if(d<.05){settle=t;break;}}}}
+    ev.parts.push({id:q.id,w:q.w,g:q.grp,dep,back,land,settle:peak>2?settle:null});});
   const n=LBS.length;for(let i=0;i<n;i++)ev.labels.push(T2+i*.09+.45*.6);
   return ev;
 }

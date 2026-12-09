@@ -253,8 +253,9 @@ const SNAP=.18;   // share of the reassembly left for the quick final snap
 const seg=t=>{if(t<T1)return 0;if(t<T2)return (t-T1)/T.open;if(t<T4)return 1;
   const u=t-T4;if(u<T.slow)return 1-(1-SNAP)*sine(u/T.slow*.9)/sine(.9);
   if(u<T.slow+T.snap){const v=(u-T.slow)/T.snap;return SNAP*(1-(.3*v+.7*v*v));}return 0;};
-const ZIN=.9;     // the push-in is aimed at 90% of the slow part (and held back further while parts are still out)
-const zoomAt=t=>t<T.out?1-sine(t/T.out):t<T4?0:t<T4+T.slow?sine((t-T4)/(T.slow*ZIN)):1;   // 0 = wide, 1 = close-up
+// the push-in waits until the high parts are nearly home, then moves in one smooth, unbroken stroke
+const ZT0=12.4,ZD=3.8;
+const zoomAt=t=>t<T.out?1-sine(t/T.out):t<ZT0?0:sine((t-ZT0)/ZD);   // 0 = wide, 1 = close-up
 const labAt=t=>t<T2?0:t<T3?1:t<T4?1-(t-T3)/T.fade:0;
 const lseqAt=t=>t>=T2&&t<T4?t-T2:null;
 const OMEGA=270,RAMP=1.5;   // 45 rpm in degrees per second
@@ -267,8 +268,7 @@ const finAt=t=>({rec:t<T6?0:t<T7?clamp((t-T6)/(T.drop*.3)):t<T12?1:1-sine((t-T12
   low:t<T8?0:t<T9?sine((t-T8)/T.lower):t<T10?1:t<T11?1-sine((t-T10)/T.lift):0,
   spin:spinAt(t)});
 let zm=0,lo=null,lseq=null,fin={rec:0,h:1,play:0,low:0,spin:0},p=reduced?1:0,playing=!reduced,tc=0,last=performance.now(),dragging=false,manual=false,scrub=reduced;
-let ct=0;
-const setT=t=>{ct=t;p=seg(t);zm=zoomAt(t);lo=labAt(t);lseq=lseqAt(t);fin=finAt(t);};
+const setT=t=>{p=seg(t);zm=zoomAt(t);lo=labAt(t);lseq=lseqAt(t);fin=finAt(t);};
 if(!reduced)setT(0);
 const prog=document.getElementById('prog'),playB=document.getElementById('play');
 
@@ -444,26 +444,19 @@ function fitZ(pp,vb){
   const m=vb.height*.045,lim=(edge,v,c)=>(v-c)*(edge-c)>0?(edge-c)/(v-c):1e9;
   return Math.max(1,Math.min(lim(vb.x+m,x0,CAMX),lim(vb.x+vb.width-m,x1,CAMX),lim(vb.y+m,y0,CAMY),lim(vb.y+vb.height-m,y1,CAMY)));
 }
-let plan=null,planKey='';
-const PDT=1/60;
-function camPlan(vb,zmax){
-  const key=vb.width.toFixed(1)+'x'+vb.height.toFixed(1);if(key===planKey)return;planKey=key;
+// how far this screen's camera may push in: the same stroke everywhere (so it stays in time with the sound),
+// only shorter where the parts still out would otherwise leave the frame
+let zKey='',zEff=1;
+function zPlan(vb,zmax){
+  const key=vb.width.toFixed(1)+'x'+vb.height.toFixed(1);if(key===zKey)return;zKey=key;
   if(!BB.length)measureParts();
-  const n=Math.ceil(CYC/PDT)+1,env=new Float64Array(n),r=(zmax-1)/1.6*PDT;
-  for(let i=0;i<n;i++)env[i]=fitZ(seg(i*PDT),vb);
-  for(let i=1;i<n;i++)env[i]=Math.min(env[i],env[i-1]+r);
-  for(let i=n-2;i>=0;i--)env[i]=Math.min(env[i],env[i+1]+r);
-  // ease the corners of the limit, then make sure smoothing never lets it exceed the fit
-  const sm=new Float64Array(n),W=12;
-  for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-W);j<=Math.min(n-1,i+W);j++){s+=env[j];c++;}sm[i]=Math.min(s/c,env[i]);}
-  plan=sm;
+  let Z=zmax;for(let t=ZT0;t<=ZT0+ZD+1;t+=1/60){const s=zoomAt(t);if(s>0)Z=Math.min(Z,1+(fitZ(seg(t),vb)-1)/s);}
+  zEff=Math.max(1,Z);
 }
-const planAt=t=>{const u=t/PDT,i=Math.floor(u),fr=u-i;if(i>=plan.length-1)return plan[plan.length-1];return plan[i]*(1-fr)+plan[i+1]*fr;};
 function camera(){
   const vb=art.viewBox.baseVal,zmax=Math.max(1,Math.min(vb.width*.9/470,vb.height*.75/250,2.4));
-  camPlan(vb,zmax);
-  let z=1+(zmax-1)*zm;
-  z=Math.min(z,scrub?fitZ(p,vb):planAt(ct));
+  zPlan(vb,zmax);
+  const z=Math.min(1+(zEff-1)*zm,fitZ(p,vb));
   cam.setAttribute('transform',`translate(${f(CAMX)} ${f(CAMY)}) scale(${z.toFixed(4)}) translate(${f(-CAMX)} ${f(-CAMY)})`);
 }
 function frame(ts){
@@ -481,7 +474,7 @@ const takeOver=()=>{stop();scrub=true;};
 // hooks to render the film frame by frame
 // the moments the soundtrack follows: when each part leaves and lands, when each name appears, the record and the needle
 function events(){
-  const ev={T:{T1,T2,T3,T4,T5,T6,T7,T8,T9,T10,T11,T12,CYC,land:T6+.78*T.drop},parts:[],labels:[]};
+  const ev={T:{ZT0,ZD,T1,T2,T3,T4,T5,T6,T7,T8,T9,T10,T11,T12,CYC,land:T6+.78*T.drop},parts:[],labels:[]};
   const dt=1/500;
   parts.forEach(q=>{if(q.s===undefined)return;let dep=null,back=null,land=null,settle=null,peak=0;
     const off=t=>{const [dx,dy]=offAt(q,seg(t));return Math.hypot(dx,dy);},far=Math.abs(q.dz);

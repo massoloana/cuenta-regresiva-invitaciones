@@ -303,7 +303,8 @@ def build(ev):
     tr.add(0, pad(T['T9'] + 0.3), SFX * 0.045)
     # camera: airy pull-back at the start, a low swell as it pushes in
     tr.add(0, sweep_noise(1.9, 900, 260, 0.8, lambda u: np.sin(np.pi * u) ** 1.2), SFX * 0.07)
-    tr.add(T['T4'], sweep_noise(5.6, 120, 420, 0.9, lambda u: np.sin(np.pi * u / 1.05) ** 2), SFX * 0.09)
+    # the swell starts and stops with the push-in and is loudest where the camera moves fastest
+    tr.add(T['ZT0'], sweep_noise(T['ZD'], 120, 420, 0.9, lambda u: np.sin(np.pi * u) ** 1.5), SFX * 0.09)
     # names: a marimba note for each, climbing a D major pentatonic
     penta = [74, 76, 78, 81, 83, 86, 88, 90, 93, 95]
     for i, at in enumerate(ev['labels']):
@@ -333,10 +334,10 @@ def build(ev):
     tr.add(T['T12'] - 0.05, clack(700), SFX * 0.2, 0.4)
     tr.add(T['T12'], whoosh_out(0.8, 0.8), SFX * 0.18)
     L, R = tr.L[:int(T['CYC'] * SR)], tr.R[:int(T['CYC'] * SR)]
-    # level set by the tune (same loudness as before), so lowering the effects really lowers them
+    # level set by the tune, so lowering the effects really lowers them
     a, b = int((T['T9'] + 0.6) * SR), int(T['T10'] * SR)
     rms = np.sqrt(((L[a:b] + R[a:b]) ** 2 / 4).mean())
-    x = np.stack([L, R], 1) * (10 ** (-18 / 20) / rms)
+    x = np.stack([L, R], 1) * (10 ** (-22 / 20) / rms)
     pk = np.max(np.abs(x))
     if pk > 0.9:  # gentle safety limit on the rare peak
         x = np.where(np.abs(x) > 0.8, np.sign(x) * (0.8 + 0.15 * np.tanh((np.abs(x) - 0.8) / 0.15)), x)

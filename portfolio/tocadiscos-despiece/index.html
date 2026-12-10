@@ -149,7 +149,10 @@ function geo(A){
   const [cx,cy]=P(CWp[0],CWp[1],42);
   let cw=`<g transform="translate(${f(cx)} ${f(cy)}) rotate(${f(Math.atan2(by,bx)*180/Math.PI)})"><path d="M-12,-13L14,-13A5,13 0 0,1 14,13L-12,13A5,13 0 0,1 -12,-13Z" fill="${W}" stroke="${INK}" stroke-width="1.1"/>`;
   for(let i=-9;i<=11;i+=2.2)cw+=`<line x1="${f(i)}" y1="-12.6" x2="${f(i)}" y2="12.6" stroke="${INK}" stroke-width=".45"/>`;
-  cw+=`<ellipse cx="14" cy="0" rx="5" ry="13" fill="${G2}" stroke="${INK}" stroke-width="1.1"/><ellipse cx="14" cy="0" rx="2" ry="5" fill="${W}" stroke="${INK}" stroke-width=".8"/></g>`;
+  // only the end that faces us shows its face: the outer cap when the weight points toward us, otherwise the inner
+  // end, with the arm's back tube going into its centre
+  if(by>0)cw+=`<ellipse cx="14" cy="0" rx="5" ry="13" fill="${G2}" stroke="${INK}" stroke-width="1.1"/><ellipse cx="14" cy="0" rx="2" ry="5" fill="${W}" stroke="${INK}" stroke-width=".8"/></g>`;
+  else cw+=`<ellipse cx="-12" cy="0" rx="5" ry="13" fill="${G2}" stroke="${INK}" stroke-width="1.1"/><ellipse cx="-12" cy="0" rx="2.6" ry="5.5" fill="${G4}" stroke="${INK}" stroke-width=".8"/>`+`<g class="stub">${tube([-20,0],[-12,0],4)}</g></g>`;
   const sp=P(...add(H,A,20),15);
   const cart=extrude(cp,15,23,G1,G3,1)+ln(sp,[sp[0],sp[1]+5],1.2);
   return {arm,cw,cart,back:[bx,by],an:{arm:P(PV[0],PV[1],38),cart:P(...add(H,A,14),23),cw:P(CWp[0],CWp[1],42)},lab:{arm:P(...add(PV,A,al*.6),33),cart:P(...add(add(H,B,7),A,14),19),cw:P(CWp[0],CWp[1],55)}};
@@ -332,6 +335,8 @@ function apply(){
     q.tx=dx;q.ty=dy;
     q.g.setAttribute('transform',`translate(${f(dx)} ${f(dy)})`);
     if(q.sh)q.sh.setAttribute('opacity',f(clamp(lt*3)));
+    // the bit of arm tube seen going into the counterweight's inner face, cut back as the weight slides off
+    if(q.id==='cw'){const st=q.g.querySelector('.stub');if(st){const e=Math.min(-12,-q.sl*lt);if(e<=-20)st.setAttribute('display','none');else{st.removeAttribute('display');st.querySelectorAll('path').forEach(pp=>pp.setAttribute('d',`M-20,0L${f(e)},0`));}}}
     const x1=q.a0[0],y1=q.a0[1]+(q.lay==='u'?6:-2);
     q.ax.setAttribute('x1',f(x1));q.ax.setAttribute('y1',f(y1));
     q.ax.setAttribute('x2',f(q.a0[0]+dx));q.ax.setAttribute('y2',f(q.a0[1]+dy-(q.dyn?4*fin.low:0)));
@@ -505,7 +510,8 @@ function events(){
       if(t>T4){if(back===null&&d<far*.97)back=t;
         if(land===null&&d<1.2)land=t;
         else if(land!==null){peak=Math.max(peak,d);if(d<.05){settle=t;break;}}}}
-    ev.parts.push({id:q.id,w:q.w,g:q.grp,dep,back,land,settle:peak>2?settle:null});});
+    const v=[];let prev=off(T1);for(let t=T1+.01;t<=T2+.005;t+=.01){const d=off(t);v.push(+(Math.abs(d-prev)/.01).toFixed(1));prev=d;}
+    ev.parts.push({id:q.id,w:q.w,g:q.grp,dep,back,land,settle:peak>2?settle:null,v0:T1,vdt:.01,v});});
   const n=LBS.length;for(let i=0;i<n;i++)ev.labels.push(T2+i*.09+.45*.6);
   return ev;
 }

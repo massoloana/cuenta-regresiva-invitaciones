@@ -64,6 +64,25 @@ def sweep_noise(dur, f0, f1, width=0.6, shape=None):
     return out
 
 
+def follow_noise(speed, width=0.55):
+    """noise that follows a speed curve (one value per sample, 0..1): loud and bright while the part moves fast,
+    quiet and dull as it starts and stops, so the whoosh is the part's own motion"""
+    n = len(speed)
+    N, H = 1024, 256
+    noise = rng.standard_normal(n + N)
+    out = np.zeros(n + N)
+    win = np.hanning(N)
+    lf = np.log(np.maximum(np.fft.rfftfreq(N, 1 / SR), 1))
+    for s in range(0, n, H):
+        sp = speed[min(s + N // 2, n - 1)]
+        fc = 420 + 2400 * sp
+        mask = np.exp(-0.5 * ((lf - np.log(fc)) / width) ** 2)
+        out[s:s + N] += np.fft.irfft(np.fft.rfft(noise[s:s + N] * win) * mask, N) * win
+    out = out[:n]
+    out /= np.max(np.abs(out)) + 1e-9
+    return out * speed ** 1.4
+
+
 class Track:
     def __init__(self, dur):
         self.L = np.zeros(int(dur * SR) + SR)
@@ -265,12 +284,19 @@ def build(ev):
     tr = Track(T['CYC'])
     PAN = {0: -0.1, 1: 0.45, 2: 0.25, 3: -0.35}
     WOUT = {'h': (0.75, 0.7), 'm': (0.55, 1.0), 'l': (0.4, 1.35)}
+    vtop = max(max(p['v']) for p in ev['parts'])
     SFX = 0.62  # everything but the tune sits about 4 dB lower than in the first mix
     for p in ev['parts']:
         w, pan = p['w'], PAN[p['g']]
         d, br = WOUT[w]
-        # leaving
-        tr.add(p['dep'] - 0.05, whoosh_out(d, br * rng.uniform(.9, 1.1)), SFX * {'h': .32, 'm': .2, 'l': .12}[w], pan)
+        # leaving: the whoosh is shaped by the part's own speed, frame by frame, so it swells and fades
+        # exactly as the part speeds up and brakes on screen
+        v = np.array(p['v'], float)
+        if v.max() < 1:
+            continue
+        sp = np.interp(np.arange(int(len(v) * p['vdt'] * SR)) / SR, np.arange(len(v)) * p['vdt'] + p['vdt'] / 2, v / v.max())
+        rel = (v.max() / vtop) ** 0.5
+        tr.add(p['v0'], follow_noise(sp) * rel, SFX * 1.25 * {'h': .34, 'm': .22, 'l': .14}[w], pan)
     # coming back, group by group: one long slow-motion breath per group, from when its first part starts
     # moving to when its last part touches down, so the whooshes follow what is seen instead of piling up
     for g in sorted({p['g'] for p in ev['parts']}):

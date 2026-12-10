@@ -162,10 +162,15 @@ const geoAt=ang=>{const kk=Math.round(ang*2000);if(kk!==gKey){gKey=kk;GEO=geo(ro
 // how far the arm turns from its rest to reach the outer groove of the record
 const PLAY=(()=>{for(let d=0;d<=80;d+=.25){const S=add(PV,rot(a,d*D2R),al+20);if(Math.hypot(S[0]-C[0],S[1]-C[1])<=82)return d*D2R;}return 30*D2R;})();
 
-const fan=[[-138,120]];for(let i=0;i<=10;i++){const t=(-140+i*10)*Math.PI/180;fan.push([-138+36*Math.cos(t),120+36*Math.sin(t)]);}
+// the speed scale opens toward the front-left corner, clear of the platter well
+const fan=[[-138,120]];for(let i=0;i<=10;i++){const t=(95+i*8)*Math.PI/180;fan.push([-138+28*Math.cos(t),120+28*Math.sin(t)]);}
 const camPl=Array.from({length:40},(_,i)=>{const t=i*9*D2R,d=Math.abs(((i*9-20+540)%360)-180);const r=d<22?32:23;return [PV[0]+r*Math.cos(t),PV[1]+r*Math.sin(t)];});
 const RC=add(PV,a,al-30);
 const restPl=[add(add(RC,a,-5),w,-9),add(add(RC,a,-5),w,9),add(add(RC,a,5),w,9),add(add(RC,a,5),w,-9)];
+// the arm rest: a post topped by a cradle, two lugs with the groove the arm tube lies in
+const lug=(o0,o1)=>[add(add(RC,a,-5),w,o0),add(add(RC,a,-5),w,o1),add(add(RC,a,5),w,o1),add(add(RC,a,5),w,o0)];
+const restSvg=(()=>{const L=[lug(-9,-4),lug(4,9)].sort((m,n)=>P(...m[0],0)[1]-P(...n[0],0)[1]);
+  return extrude(restPl,0,22,W,G2,1)+L.map(q=>extrude(q,22,28,W,G2,1)).join('');})();
 const lever=[[146,-52],[162,-58],[178,118],[176,140],[152,142],[148,120]];
 
 const platterO={cu:C[0],cv:C[1],z0:4,z1:14,R:125,rIn:4,top:W,side:W,cut:'url(#hx)',hatch:1,
@@ -210,7 +215,7 @@ const parts=[
  {id:'fr',lay:'u',o:2.2,dz:-95,an:[158,124,-34],svg:spring(158,124,-24,-15,6)+cyl(158,124,-34,-24,12,{side:G3,top:G2})},
  ...[[30,-135],[95,20],[-10,135],[120,135],[-150,10],[-160,-128]].map(([u,v],i)=>({id:'sc'+i,lay:'o',o:3.6+i*.25,dz:26+(i%3)*8,an:[u,v,3],svg:screw(u,v),screw:1})),
  {id:'plate',lay:'o',o:3,dz:34,sv:P(52,0),an:[162,40,4],svg:extrude(lever,0,4,W,G1,1)+hole(156,-42,3,W,4)+hole(164,130,3,W,4)+slot(P(159,-18,4),P(165,52,4),3.5)+[0,1,2,3,4,5,6].map(i=>ln(P(155+i*2.6,92+i*.6,4),P(155+i*2.6,92+i*.6+(i%3?4:7),4),.6)).join('')+extrude(rr(150,-32,161,-16,2,2),4,10,W,G2,.9)},
- {id:'rest',lay:'o',o:2.4,dz:74,an:[RC[0],RC[1],16],svg:extrude(restPl,0,16,W,G2,1)+ln(P(...add(RC,a,-5),16),P(...add(RC,a,5),16),.9)},
+ {id:'rest',lay:'o',o:2.4,dz:74,an:[RC[0],RC[1],22],svg:restSvg},
  {id:'lift',lay:'o',o:1.8,dz:62,an:[112,62,26],svg:cyl(112,62,0,26,7,{hatch:1})+cyl(112,62,26,30,10,{side:G1})},
  {id:'cam',lay:'o',o:5.2,dz:26,an:[PV[0],PV[1],2],svg:extrude(camPl,0,2.5,G1,G2,1)+hole(PV[0],PV[1],8,W,2.5)},
  {id:'spr',lay:'o',o:4.6,dz:50,an:[PV[0],PV[1],12],svg:spring(PV[0],PV[1],2.5,13,9)},
@@ -219,7 +224,7 @@ const parts=[
  {id:'clip',lay:'o',o:2.8,dz:130,an:[PV[0],PV[1],18],svg:cyl(PV[0],PV[1],16.5,18,7,{side:G2,hole:3.4,holeFill:W})},
  {id:'cart',lay:'o',o:2,dz:160,dyn:1,svg:GEO.cart},
  {id:'platter',lay:'o',o:3.4,dz:68,an:[C[0],C[1],14],mk:wd=>cyl(C[0],C[1],-36,4,9,{hatch:1})+disc(platterO,wd)},
- {id:'fan',lay:'o',o:2,dz:26,an:[-138,120,3],svg:extrude(fan,0,3,W,G1,1)+[0,3,6,9].map(i=>{const t=(-132+i*9)*Math.PI/180;return ln(P(-138+24*Math.cos(t),120+24*Math.sin(t),3),P(-138+32*Math.cos(t),120+32*Math.sin(t),3),.8);}).join('')},
+ {id:'fan',lay:'o',o:2,dz:26,an:[-138,120,3],svg:extrude(fan,0,3,W,G1,1)+[0,3,6,9].map(i=>{const t=(101+i*8)*Math.PI/180;return ln(P(-138+19*Math.cos(t),120+19*Math.sin(t),3),P(-138+25.5*Math.cos(t),120+25.5*Math.sin(t),3),.8);}).join('')},
  {id:'knob',lay:'o',o:1,dz:58,an:[-138,120,20],svg:cyl(-138,120,3,9,5,{})+cyl(-138,120,9,22,13,{knurl:16})+ln(P(-138,120,22),P(-138+11*Math.cos(-.5),120+11*Math.sin(-.5),22),1.4)},
  {id:'mat',lay:'o',o:2.4,dz:172,an:[C[0],C[1],18],mk:wd=>disc(matO,wd)},
  {id:'washer',lay:'o',o:1.6,dz:222,an:[C[0],C[1],19],svg:cyl(C[0],C[1],18,19.5,11,{side:G1,hole:3.5})},
@@ -355,7 +360,7 @@ const LB=[
  ['mat','Goma del plato',-1,[C[0]-116,C[1]+12,16]],
  ['platter','Plato',-1,[C[0]-122,C[1]+14,9]],
  ['knob','Selector de velocidad',-1,[-151,120,15]],
- ['fan','Placa del selector',-1,[-168,108,2]],
+ ['fan','Placa del selector',-1,[-160,133,2]],
  [null,'Chasis',-1,[-181,40,-7]],
  ['sc4','Tornillo',-1,[-154,10,2]],
  ['sspr','Resorte del selector',-1,[-143,120,-24]],

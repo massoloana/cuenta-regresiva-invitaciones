@@ -228,6 +228,8 @@ const parts=[
 ];
 
 const art=document.getElementById('art');
+// the spindle is redrawn every frame so it really threads through what it passes: the part inside the platter,
+// washer or adapter is hidden, and what comes out of the adapter's centre hole is drawn over the adapter
 const L={u:document.getElementById('under'),o:document.getElementById('over'),ul:document.getElementById('ul'),ol:document.getElementById('ol')};
 document.getElementById('base').innerHTML=plinth;
 parts.forEach(p=>{
@@ -239,6 +241,21 @@ parts.forEach(p=>{
   L[p.lay==='u'?'ul':'ol'].appendChild(p.ax);
 });
 
+const spTop=document.createElementNS('http://www.w3.org/2000/svg','g');byId0('adapter').g.after(spTop);
+function byId0(id){return parts.find(q=>q.id===id);}
+function threadSpindle(){
+  const sp=byId.spindle,ad=byId.adapter;
+  if(sp.g.getAttribute('display')==='none'){spTop.setAttribute('display','none');return;}
+  spTop.removeAttribute('display');spTop.setAttribute('transform',sp.g.getAttribute('transform')||'');
+  const rel=q=>sp.ty-q.ty,S0=14,S1=44,o={side:W};   // a part's height relative to the spindle
+  let lo=S0;
+  [['platter',14,4],['washer',19.5,18]].forEach(([id,top,bot])=>{const r=rel(byId[id]);if(bot+r<S1&&top+r>S0)lo=Math.max(lo,top+r);});
+  const ra=rel(ad),a0=18+ra,a1=35+ra;
+  const key=Math.round(lo*4)+'/'+Math.round(ra*4);if(key===sp.wk)return;sp.wk=key;
+  if(a0>=S1||a1<=lo){sp.g.innerHTML=segCyl(S0,S1,3.2,o,lo,99)+cone();spTop.innerHTML='';return;}
+  sp.g.innerHTML=segCyl(S0,S1,3.2,o,lo,a0);
+  spTop.innerHTML=segCyl(S0,S1,3.2,o,Math.max(lo,a1),99)+(a1<=48?cone():'');
+}
 const clamp=v=>v<0?0:v>1?1:v;
 const ease=t=>t<.5?4*t*t*t:1-((-2*t+2)**3)/2;
 const sine=x=>(1-Math.cos(Math.PI*clamp(x)))/2;
@@ -316,6 +333,7 @@ function apply(){
     q.ax.setAttribute('x2',f(q.a0[0]+dx));q.ax.setAttribute('y2',f(q.a0[1]+dy-(q.dyn?4*fin.low:0)));
     q.ax.setAttribute('opacity',f(clamp(lt*2.5)));
   });
+  threadSpindle();
   labels();
   if(!dragging)prog.value=Math.round(p*1000);
 }

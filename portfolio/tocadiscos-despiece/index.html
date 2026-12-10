@@ -25,7 +25,7 @@ button{width:44px;height:44px;border-radius:50%;border:1.4px solid var(--ink);ba
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 body.rec .ctl{display:none}
 /* the paper: fine tooth plus a faint unevenness, laid over everything like the sheet itself */
-.paper{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.55;
+.paper{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.42;
   background-size:512px 512px}
 .ctl{z-index:2}
 input[type=range]{-webkit-appearance:none;appearance:none;width:clamp(90px,18vw,180px);height:44px;background:transparent;cursor:pointer}
@@ -42,17 +42,17 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
        each stroke, and the tooth of the paper breaking it up; white fills become the paper colour -->
   <filter id="graphite" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
     <feImage id="roughImg" x="0" y="0" width="128" height="128" preserveAspectRatio="none" result="roughT"/><feTile in="roughT" result="rough"/>
-    <feDisplacementMap in="SourceGraphic" in2="rough" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="d"/>
-    <feColorMatrix in="d" type="matrix" values=".66 0 0 0 .295  0 .64 0 0 .295  0 0 .59 0 .3  0 0 0 1 0" result="c"/>
+    <feDisplacementMap in="SourceGraphic" in2="rough" scale="1.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feColorMatrix in="d" type="matrix" values=".8 0 0 0 .155  0 .78 0 0 .155  0 0 .73 0 .16  0 0 0 1 0" result="c"/>
     <feImage id="wobImg" x="0" y="0" width="256" height="256" preserveAspectRatio="none" result="wobT"/><feTile in="wobT" result="wob"/>
     <feColorMatrix in="wob" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.5 0 0 0 -.6" result="pa"/>
     <feFlood flood-color="#f4eee1" result="pp"/>
     <feComposite in="pp" in2="pa" operator="in" result="pres"/>
-    <feComposite in="pres" in2="c" operator="arithmetic" k1="-.5" k2=".5" k3="1" k4="0" result="c2"/>
+    <feComposite in="pres" in2="c" operator="arithmetic" k1="-.3" k2=".3" k3="1" k4="0" result="c2"/>
     <feImage id="toothImg" x="0" y="0" width="256" height="256" preserveAspectRatio="none" result="toothT"/><feTile in="toothT" result="tooth"/>
     <feColorMatrix in="tooth" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.8 0 0 0 -.7" result="ta"/>
     <feComposite in="pp" in2="ta" operator="in" result="specks"/>
-    <feComposite in="specks" in2="c2" operator="arithmetic" k1="-.6" k2=".6" k3="1" k4="0" result="g0"/>
+    <feComposite in="specks" in2="c2" operator="arithmetic" k1="-.42" k2=".42" k3="1" k4="0" result="g0"/>
     <feComposite in="g0" in2="d" operator="in"/>
   </filter><g filter="url(#graphite)"><g id="cam"><g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g></g><g id="labL"></g></g><g id="lab"></g>
 </svg>

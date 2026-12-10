@@ -77,7 +77,7 @@ const slot=(a,b,w)=>`<path d="M${f(a[0])},${f(a[1])}L${f(b[0])},${f(b[1])}" stro
 const hole=(u,v,R,fill=G3,z=0)=>{const [x,y]=P(u,v,z);return `<path d="${ellD(x,y,R,k*R)}" fill="${fill}" stroke="${INK}" stroke-width=".8"/>`;};
 
 // key positions in plan
-const C=[-55,-5];                 // platter centre
+const C=[-48,-5];                 // platter centre (its well must stay inside the plinth)
 const PV=[138,-92];               // tonearm pivot
 const Hd=[72,112];                // headshell end
 const al=Math.hypot(Hd[0]-PV[0],Hd[1]-PV[1]);
@@ -88,7 +88,7 @@ const add=(p,q,m=1)=>[p[0]+q[0]*m,p[1]+q[1]*m];
 const plinth=(()=>{
   let h=extrude(rr(-182,-152,182,152,22),-15,0,W,G2,1.6);
   const [cx,cy]=P(C[0],C[1],0);
-  h+=`<path d="${ellD(cx,cy,136,k*136)}" fill="none" stroke="${INK}" stroke-width=".9"/><path d="${ellD(cx,cy,129,k*129)}" fill="${G1}" stroke="${INK}" stroke-width=".9"/><path d="${ellD(cx,cy,121,k*121)}" fill="${W}" stroke="${INK}" stroke-width=".9"/>`;
+  h+=`<path d="${ellD(cx,cy,130,k*130)}" fill="none" stroke="${INK}" stroke-width=".9"/><path d="${ellD(cx,cy,126.5,k*126.5)}" fill="${G1}" stroke="${INK}" stroke-width=".9"/><path d="${ellD(cx,cy,121,k*121)}" fill="${W}" stroke="${INK}" stroke-width=".9"/>`;
   h+=`<path d="${ellD(cx,cy,48,k*48)}" fill="none" stroke="${INK}" stroke-width=".7"/>`;
   h+=hole(C[0],C[1],11,G4);
   const [px,py]=P(PV[0],PV[1],0);h+=`<path d="${ellD(px,py,27,k*27)}" fill="${G1}" stroke="${INK}" stroke-width=".9"/>`;

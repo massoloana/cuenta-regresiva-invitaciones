@@ -111,6 +111,9 @@ Claude no puede escuchar el audio. Decíselo a la persona y pedile que lo revise
 
 ## 4. Flujo de trabajo
 
+**Resolución: siempre 1080p** (1920×1080 y 1080×1920). Nunca un formato mayor salvo que la persona
+lo pida explícitamente.
+
 Los scripts están en `.claude/skills/despiece-animado/scripts/`. Playwright ya está instalado; no
 lo reinstales.
 
@@ -122,8 +125,8 @@ node $S/frame-check.js $P/index.html 720 1280
 node $S/events.js $P/index.html /tmp/events.json
 python3 $P/audio/banda_sonora.py /tmp/events.json /tmp/banda.wav
 ffmpeg -y -i /tmp/banda.wav -c:a libmp3lame -b:a 160k $P/audio/banda.mp3
-node $S/render.js $P/index.html 1280 720 /tmp/fr-h &           # 2560×1440, unos 5-6 min
-node $S/render.js $P/index.html 720 1280 /tmp/fr-v &           # 1440×2560
+node $S/render.js $P/index.html 1280 720 /tmp/fr-h &           # 1920×1080 (dsf 1.5 por defecto)
+node $S/render.js $P/index.html 720 1280 /tmp/fr-v &           # 1080×1920
 wait
 $S/encode.sh /tmp/fr-h /tmp/banda.wav <end+0.4> $P/video/<objeto>-despiece-16x9.mp4
 $S/encode.sh /tmp/fr-v /tmp/banda.wav <end+0.4> $P/video/<objeto>-despiece-9x16.mp4

@@ -9,21 +9,25 @@
 <style>
 /* VOICE  hushed technical plate from a service manual, no words at all
    IDEA   the exploded-view page of a turntable manual, brought to life
-   PICTURE the turntable in axonometric line art, parts travelling along dash-dot axes, named by dashed leaders
-   COLOUR paper white, ink black, three flat greys; fixed in both themes (it is printed paper)
+   PICTURE the turntable in axonometric line art drawn in graphite (wobbling, grainy strokes) on warm paper, parts travelling along dash-dot axes, named by dashed leaders
+   COLOUR cream paper with grain, graphite grey lines and three flat greys; fixed in both themes (it is paper)
    TYPE   part names only, Special Elite: typewritten callouts, as if typed onto the plate
    LAYOUT the drawing fills the sheet; two icon controls rest in the lower right corner */
 @font-face{font-family:"Special Elite";src:url(fonts/SpecialElite.woff2) format("woff2");font-display:block}
-:root{color-scheme:light;--paper:#ffffff;--ink:#161616}
+:root{color-scheme:light;--paper:#f4eee1;--ink:#2e2e30}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--paper);overflow:hidden}
 #art{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
 #art:active{cursor:grabbing}
-#lab text{font-family:"Special Elite","Courier New",monospace;font-weight:400;fill:#161616;paint-order:stroke;stroke:#fff;stroke-linejoin:round}
+#lab text{font-family:"Special Elite","Courier New",monospace;font-weight:400;fill:#202022;paint-order:stroke;stroke:var(--paper);stroke-linejoin:round}
 .ctl{position:absolute;right:max(16px,3vw);bottom:max(16px,3vh);display:flex;align-items:center;gap:14px}
 button{width:44px;height:44px;border-radius:50%;border:1.4px solid var(--ink);background:var(--paper);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 body.rec .ctl{display:none}
+/* the paper: fine tooth plus a faint unevenness, laid over everything like the sheet itself */
+.paper{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.55;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='360'><filter id='n' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .38  0 0 0 0 .31  .9 0 0 0 -.28'/></filter><filter id='b' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='2' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .4  .5 0 0 0 -.18'/></filter><rect width='100%' height='100%' filter='url(%23b)'/><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.ctl{z-index:2}
 input[type=range]{-webkit-appearance:none;appearance:none;width:clamp(90px,18vw,180px);height:44px;background:transparent;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:1.4px;background:var(--ink)}
 input[type=range]::-moz-range-track{height:1.4px;background:var(--ink)}
@@ -33,16 +37,43 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 </head>
 <body>
 <svg id="art" viewBox="-300 -462 600 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-  <defs><pattern id="hx" patternUnits="userSpaceOnUse" width="3.2" height="3.2" patternTransform="rotate(45)"><rect width="3.2" height="3.2" fill="#fff"/><line x1="0" y1="0" x2="0" y2="3.2" stroke="#161616" stroke-width=".7"/></pattern></defs><g id="cam"><g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g></g><g id="lab"></g>
+  <defs><pattern id="hx" patternUnits="userSpaceOnUse" width="3.2" height="3.2" patternTransform="rotate(45)"><rect width="3.2" height="3.2" fill="#fff"/><line x1="0" y1="0" x2="0" y2="3.2" stroke="#161616" stroke-width=".7"/></pattern></defs>
+  <!-- graphite: the strokes wobble a little, as drawn by hand, take on graphite grey, and break up with the tooth of the paper;
+       white fills become the paper colour -->
+  <filter id="graphite" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feImage id="wobImg" x="0" y="0" width="256" height="256" preserveAspectRatio="none" result="wobT"/><feTile in="wobT" result="wob"/>
+    <feDisplacementMap in="SourceGraphic" in2="wob" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feColorMatrix in="d" type="matrix" values=".71 0 0 0 .245  0 .69 0 0 .245  0 0 .64 0 .25  0 0 0 1 0" result="c"/>
+    <feImage id="toothImg" x="0" y="0" width="256" height="256" preserveAspectRatio="none" result="toothT"/><feTile in="toothT" result="tooth"/>
+    <feColorMatrix in="tooth" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.6 0 0 0 -.55" result="ta"/>
+    <feFlood flood-color="#f4eee1" result="pp"/>
+    <feComposite in="pp" in2="ta" operator="in" result="specks"/>
+    <feComposite in="specks" in2="c" operator="arithmetic" k1="-.5" k2=".5" k3="1" k4="0" result="g0"/>
+    <feComposite in="g0" in2="d" operator="in"/>
+  </filter><g filter="url(#graphite)"><g id="cam"><g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g></g><g id="labL"></g></g><g id="lab"></g>
 </svg>
 <div class="ctl">
   <input id="prog" type="range" min="0" max="1000" value="0" aria-label="Despiece">
   <button id="snd" type="button" aria-label="Activar sonido" aria-pressed="false"></button>
   <button id="play" type="button" aria-label="Pausar"></button>
 </div>
+<div class="paper" aria-hidden="true"></div>
 <audio id="aud" src="audio/banda.mp3" preload="auto" loop></audio>
 <script>
 {
+// the two noise textures the graphite filter uses, made once (tileable), so the filter stays light every frame
+(()=>{const S=256,rnd=(()=>{let s=12345;return ()=>((s=Math.imul(s^s>>>15,2246822507)+1013904223|0)>>>0)/4294967296;})();
+  const tex=(fn)=>{const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),im=x.createImageData(S,S);
+    for(let j=0;j<S;j++)for(let i=0;i<S;i++){const v=fn(i,j),o=(j*S+i)*4;im.data[o]=v[0];im.data[o+1]=v[1];im.data[o+2]=v[2];im.data[o+3]=255;}x.putImageData(im,0,0);return c.toDataURL();};
+  // smooth, periodic value noise for the hand wobble: two octaves on 8 and 16 cell lattices
+  const lat=n=>Array.from({length:n*n},()=>rnd());
+  const L=[[8,lat(8),lat(8)],[16,lat(16),lat(16)]];
+  const sm=u=>u*u*(3-2*u);
+  const val=(g,n,x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=sm(x-i),fy=sm(y-j),at=(a,b)=>g[((b%n+n)%n)*n+((a%n+n)%n)];
+    return at(i,j)*(1-fx)*(1-fy)+at(i+1,j)*fx*(1-fy)+at(i,j+1)*(1-fx)*fy+at(i+1,j+1)*fx*fy;};
+  const wob=tex((i,j)=>{let r=0,g=0;L.forEach(([n,a,b],k)=>{const w=k?.35:.65;r+=w*val(a,n,i/S*n,j/S*n);g+=w*val(b,n,i/S*n,j/S*n);});return [r*255,g*255,128];});
+  const tooth=tex(()=>{const v=(rnd()+rnd())/2*255;return [v,v,v];});
+  document.getElementById('wobImg').setAttribute('href',wob);document.getElementById('toothImg').setAttribute('href',tooth);})();
 const INK='#161616',W='#ffffff',G1='#e6e6e6',G2='#c4c4c4',G3='#9a9a9a',G4='#666666';
 const th=-14*Math.PI/180,c=Math.cos(th),s=Math.sin(th),k=.5;
 const P=(u,v,z=0)=>[u*c-v*s,k*(u*s+v*c)-z];
@@ -381,7 +412,7 @@ const LB=[
  ['pin','Perno con resorte',1,[172.5,40,-34]],
  ['fr','Pata con resorte',1,[170,124,-29]]
 ];
-const NS='http://www.w3.org/2000/svg',labG=document.getElementById('lab');
+const NS='http://www.w3.org/2000/svg',labG=document.getElementById('lab'),labL=document.getElementById('labL');
 const DW=520,YC=-62,VBH=800;            // drawing width and vertical centre, in drawing units
 let sc=1,hw=270,fs=11,fpx=13,top=-452,bot=348,colPx=0,narrow=false;
 const mctx=document.createElement('canvas').getContext('2d');
@@ -389,7 +420,7 @@ const measure=s=>{mctx.font=`400 ${fpx}px "Special Elite","Courier New",monospac
 const LBS=LB.map(([id,txt,side,an])=>{
   const g=document.createElementNS(NS,'g'),l=document.createElementNS(NS,'line'),hd=document.createElementNS(NS,'path'),tx=document.createElementNS(NS,'text');
   l.setAttribute('stroke','#161616');hd.setAttribute('fill','#161616');
-  g.append(l,hd,tx);labG.appendChild(g);
+  g.append(tx);labG.appendChild(g);labL.append(l,hd);
   return {q:id?byId[id]:null,txt,side,an,base:typeof an==='string'?null:P(an[0],an[1],an[2]),l,hd,tx,lines:[txt],wpx:0};
 });
 // split a name into two balanced lines
@@ -417,7 +448,7 @@ const ro=new ResizeObserver(fit);ro.observe(art);fit();
 if(document.fonts){document.fonts.load('13px "Special Elite"').then(()=>{fit();if(!manual)apply();});}
 function labels(){
   const op=lo===null?clamp((p-.8)/.15):lo;
-  labG.setAttribute('opacity',f(op));
+  labG.setAttribute('opacity',f(op));labL.setAttribute('opacity',f(op));
   if(op===0)return;
   const STEP=.09,DRAW=.45;
   const pad=6/sc,AL=7/sc,AW=2.6/sc;

@@ -38,17 +38,21 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 <body>
 <svg id="art" viewBox="-300 -462 600 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
   <defs><pattern id="hx" patternUnits="userSpaceOnUse" width="3.2" height="3.2" patternTransform="rotate(45)"><rect width="3.2" height="3.2" fill="#fff"/><line x1="0" y1="0" x2="0" y2="3.2" stroke="#161616" stroke-width=".7"/></pattern></defs>
-  <!-- graphite: the strokes wobble a little, as drawn by hand, take on graphite grey, and break up with the tooth of the paper;
-       white fills become the paper colour -->
+  <!-- graphite: the same straight lines, but laid down like pencil: ragged edges, pressure that comes and goes along
+       each stroke, and the tooth of the paper breaking it up; white fills become the paper colour -->
   <filter id="graphite" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feImage id="roughImg" x="0" y="0" width="128" height="128" preserveAspectRatio="none" result="roughT"/><feTile in="roughT" result="rough"/>
+    <feDisplacementMap in="SourceGraphic" in2="rough" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feColorMatrix in="d" type="matrix" values=".66 0 0 0 .295  0 .64 0 0 .295  0 0 .59 0 .3  0 0 0 1 0" result="c"/>
     <feImage id="wobImg" x="0" y="0" width="256" height="256" preserveAspectRatio="none" result="wobT"/><feTile in="wobT" result="wob"/>
-    <feDisplacementMap in="SourceGraphic" in2="wob" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
-    <feColorMatrix in="d" type="matrix" values=".71 0 0 0 .245  0 .69 0 0 .245  0 0 .64 0 .25  0 0 0 1 0" result="c"/>
-    <feImage id="toothImg" x="0" y="0" width="256" height="256" preserveAspectRatio="none" result="toothT"/><feTile in="toothT" result="tooth"/>
-    <feColorMatrix in="tooth" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.6 0 0 0 -.55" result="ta"/>
+    <feColorMatrix in="wob" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.5 0 0 0 -.6" result="pa"/>
     <feFlood flood-color="#f4eee1" result="pp"/>
+    <feComposite in="pp" in2="pa" operator="in" result="pres"/>
+    <feComposite in="pres" in2="c" operator="arithmetic" k1="-.5" k2=".5" k3="1" k4="0" result="c2"/>
+    <feImage id="toothImg" x="0" y="0" width="256" height="256" preserveAspectRatio="none" result="toothT"/><feTile in="toothT" result="tooth"/>
+    <feColorMatrix in="tooth" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.8 0 0 0 -.7" result="ta"/>
     <feComposite in="pp" in2="ta" operator="in" result="specks"/>
-    <feComposite in="specks" in2="c" operator="arithmetic" k1="-.5" k2=".5" k3="1" k4="0" result="g0"/>
+    <feComposite in="specks" in2="c2" operator="arithmetic" k1="-.6" k2=".6" k3="1" k4="0" result="g0"/>
     <feComposite in="g0" in2="d" operator="in"/>
   </filter><g filter="url(#graphite)"><g id="cam"><g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g></g><g id="labL"></g></g><g id="lab"></g>
 </svg>
@@ -73,6 +77,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
     return at(i,j)*(1-fx)*(1-fy)+at(i+1,j)*fx*(1-fy)+at(i,j+1)*(1-fx)*fy+at(i+1,j+1)*fx*fy;};
   const wob=tex((i,j)=>{let r=0,g=0;L.forEach(([n,a,b],k)=>{const w=k?.35:.65;r+=w*val(a,n,i/S*n,j/S*n);g+=w*val(b,n,i/S*n,j/S*n);});return [r*255,g*255,128];});
   const tooth=tex(()=>{const v=(rnd()+rnd())/2*255;return [v,v,v];});
+  const rough=tex(()=>[rnd()*255,rnd()*255,128]);document.getElementById('roughImg').setAttribute('href',rough);
   document.getElementById('wobImg').setAttribute('href',wob);document.getElementById('toothImg').setAttribute('href',tooth);})();
 const INK='#161616',W='#ffffff',G1='#e6e6e6',G2='#c4c4c4',G3='#9a9a9a',G4='#666666';
 const th=-14*Math.PI/180,c=Math.cos(th),s=Math.sin(th),k=.5;

@@ -277,7 +277,9 @@ const labAt=t=>t<T2?0:t<T3?1:t<T4?1-(t-T3)/T.fade:0;
 const lseqAt=t=>t>=T2&&t<T4?t-T2:null;
 const OMEGA=270,RAMP=1.5;   // 45 rpm in degrees per second
 const spinAt=t=>{if(t<=T7)return 0;const u=Math.min(t,T11)-T7;let s=u<RAMP?OMEGA*u*u/(2*RAMP):OMEGA*(u-RAMP/2);if(t>T11){const d=Math.min(t-T11,RAMP);s+=OMEGA*(d-d*d/(2*RAMP));}return s;};
-// the record falls (accelerating), touches, gives a small bounce and settles
+// the record is set on already threaded, the spindle tip showing through its hole, then slides down
+// (accelerating), touches, gives a small bounce and settles
+const RH=22;
 const dropH=u=>u<.78?1-(u/.78)**2:.035*Math.sin(Math.PI*(u-.78)/.22);
 const finAt=t=>({rec:t<T6?0:t<T7?clamp((t-T6)/(T.drop*.3)):t<T12?1:1-sine((t-T12)/T.away),
   h:t<T6?1:t<T7?dropH((t-T6)/T.drop):t<T12?0:sine((t-T12)/T.away),
@@ -315,7 +317,7 @@ function apply(){
       ['adapter','spindle'].forEach(id=>on?byId[id].g.setAttribute('display','none'):byId[id].g.removeAttribute('display'));
       if(!on){q.g.setAttribute('display','none');return;}
       q.g.removeAttribute('display');
-      const zr=18+120*fin.h,key=Math.round(fin.spin*2)%720+'/'+Math.round(zr*4);
+      const zr=18+RH*fin.h,key=Math.round(fin.spin*2)%720+'/'+Math.round(zr*4);
       if(key!==q.wk){q.wk=key;q.g.innerHTML=stackBelow(zr)+`<g opacity="${f(clamp(fin.rec*2.5))}">`+recordSvg(fin.spin,zr)+'</g>'+stackAbove(zr);}
       return;
     }

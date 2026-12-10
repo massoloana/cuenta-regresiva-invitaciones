@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Despiece de tocadiscos</title>
-<meta name="claude:search" content="Animación de vista explosionada de un tocadiscos dibujado como ilustración técnica de manual: línea negra sobre papel blanco, grises planos y ejes punteados. Las piezas se separan hacia arriba y hacia abajo, el brazo se abre hacia un costado y cada pieza muestra su nombre en español con una línea punteada, como en una lámina de despiece. Al irse los nombres se vuelve a armar en cámara lenta mientras la vista se acerca, cae un disco de 45 y el tocadiscos lo toca; funciona en bucle y se puede recorrer arrastrando.">
+<meta name="claude:search" content="Animación de vista explosionada de un tocadiscos dibujado como ilustración técnica de manual: trazo de grafito sobre papel crema con grano, grises planos, ejes punteados y el título TOCADISCOS escrito a máquina arriba. Las piezas se separan hacia arriba y hacia abajo, el brazo se abre hacia un costado y cada pieza muestra su nombre en español con una línea punteada, como en una lámina de despiece. Al irse los nombres se vuelve a armar en cámara lenta mientras la vista se acerca, cae un disco de 45 y el tocadiscos lo toca; funciona en bucle y se puede recorrer arrastrando.">
 <link rel="preload" href="fonts/SpecialElite.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* VOICE  hushed technical plate from a service manual, no words at all
+/* VOICE  hushed technical plate from a service manual: a typed title and part names, nothing else
    IDEA   the exploded-view page of a turntable manual, brought to life
-   PICTURE the turntable in axonometric line art drawn in graphite (wobbling, grainy strokes) on warm paper, parts travelling along dash-dot axes, named by dashed leaders
+   PICTURE the turntable in axonometric line art drawn in graphite (straight lines with ragged, grainy edges) on warm paper, parts travelling along dash-dot axes, named by dashed leaders
    COLOUR cream paper with grain, graphite grey lines and three flat greys; fixed in both themes (it is paper)
-   TYPE   part names only, Special Elite: typewritten callouts, as if typed onto the plate
-   LAYOUT the drawing fills the sheet; two icon controls rest in the lower right corner */
+   TYPE   Special Elite throughout: the title TOCADISCOS typed at the head of the sheet, and the part callouts
+   LAYOUT the title sits at the top centre, the drawing fills the sheet below it; two icon controls rest in the lower right corner */
 @font-face{font-family:"Special Elite";src:url(fonts/SpecialElite.woff2) format("woff2");font-display:block}
 :root{color-scheme:light;--paper:#f4eee1;--ink:#2e2e30}
 *{box-sizing:border-box;min-width:0}
@@ -29,6 +29,7 @@ body.rec .ctl{display:none}
   background-size:512px 512px}
 .paper.back{opacity:.32}  /* under the drawing: the background carries most of the grain */
 .ctl{z-index:2}
+.ttl{text-transform:uppercase;position:absolute;left:0;right:0;top:4.2vh;margin:0;text-align:center;font:400 min(4.4vh,7vw)/1 "Special Elite","Courier New",monospace;letter-spacing:.32em;text-indent:.32em;color:#202022;pointer-events:none}
 input[type=range]{-webkit-appearance:none;appearance:none;width:clamp(90px,18vw,180px);height:44px;background:transparent;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:1.4px;background:var(--ink)}
 input[type=range]::-moz-range-track{height:1.4px;background:var(--ink)}
@@ -58,6 +59,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
     <feComposite in="g0" in2="d" operator="in"/>
   </filter><g filter="url(#graphite)"><g id="cam"><g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g></g><g id="labL"></g></g><g id="lab"></g>
 </svg>
+<h1 class="ttl">Tocadiscos</h1>
 <div class="ctl">
   <input id="prog" type="range" min="0" max="1000" value="0" aria-label="Despiece">
   <button id="snd" type="button" aria-label="Activar sonido" aria-pressed="false"></button>
@@ -325,7 +327,7 @@ const seg=t=>{if(t<T1)return 0;if(t<T2)return (t-T1)/T.open;if(t<T4)return 1;
   const u=t-T4;if(u<T.slow){const v=u/T.slow;return PMAX-(PMAX-SNAP)*v*(1.2-.2*v);}
   if(u<T.slow+T.snap){const v=(u-T.slow)/T.snap;return SNAP*(1-(.3*v+.7*v*v));}return 0;};
 // the push-in waits until the high parts are nearly home, then moves in one smooth, unbroken stroke
-const ZD=3.6,ZT0=T5+.5-ZD;
+const ZD=3.2,ZT0=T5+.6-ZD;
 const zoomAt=t=>t<T.out?1-sine(t/T.out):t<ZT0?0:sine((t-ZT0)/ZD);   // 0 = wide, 1 = close-up
 const labAt=t=>t<T2?0:t<T3?1:t<T4?1-(t-T3)/T.fade:0;
 const lseqAt=t=>t>=T2&&t<T4?t-T2:null;
@@ -448,7 +450,7 @@ function fit(){
   sc=Math.min((cw-2*(m+colPx+gp))/DW,ch/VBH*.86);
   const vw=cw/sc,vh=ch/sc;
   art.setAttribute('viewBox',`${f(-vw/2)} ${f(YC-vh/2)} ${f(vw)} ${f(vh)}`);
-  hw=vw/2-m/sc;top=YC-vh/2+fpx*1.6/sc;bot=YC+vh/2-(narrow?74:84)/sc;
+  hw=vw/2-m/sc;top=YC-vh/2+ch*.13/sc;bot=YC+vh/2-(narrow?74:84)/sc;
   fs=fpx/sc;labG.setAttribute('font-size',f(fs));
   LBS.forEach(o=>{
     o.tx.setAttribute('stroke-width',f(3/sc));o.l.setAttribute('stroke-width',f(.8/sc));o.l.setAttribute('stroke-dasharray',`${f(3/sc)} ${f(2.2/sc)}`);
@@ -518,8 +520,8 @@ const offAt=(q,pp)=>{const lt=ltAt(q,pp);let dx=0,dy=-q.dz*lt;if(q.sl){dx+=GEO.b
 function fitZ(pp,vb){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   BB.forEach(([q,b])=>{const [dx,dy]=q&&q.s!==undefined?offAt(q,pp):[0,0];x0=Math.min(x0,b.x0+dx);x1=Math.max(x1,b.x1+dx);y0=Math.min(y0,b.y0+dy);y1=Math.max(y1,b.y1+dy);});
-  const m=vb.height*.045,lim=(edge,v,c)=>(v-c)*(edge-c)>0?(edge-c)/(v-c):1e9;
-  return Math.max(1,Math.min(lim(vb.x+m,x0,CAMX),lim(vb.x+vb.width-m,x1,CAMX),lim(vb.y+m,y0,CAMY),lim(vb.y+vb.height-m,y1,CAMY)));
+  const m=vb.height*.045,tb=vb.height*.085,lim=(edge,v,c)=>(v-c)*(edge-c)>0?(edge-c)/(v-c):1e9;
+  return Math.max(1,Math.min(lim(vb.x+m,x0,CAMX),lim(vb.x+vb.width-m,x1,CAMX),lim(vb.y+m+tb,y0,CAMY),lim(vb.y+vb.height-m,y1,CAMY)));
 }
 // how far this screen's camera may push in: the same stroke everywhere (so it stays in time with the sound),
 // only shorter where the parts still out would otherwise leave the frame

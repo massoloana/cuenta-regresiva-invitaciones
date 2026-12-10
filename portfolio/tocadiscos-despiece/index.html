@@ -191,7 +191,7 @@ function recordSvg(deg,zr){
 const segCyl=(z0,z1,R,o,lo,hi)=>{const a=Math.max(z0,lo),b=Math.min(z1,hi);return b-a>.05?cyl(C[0],C[1],a,b,R,o):'';};
 const cone=()=>{const [x,y]=P(C[0],C[1],44);return `<path d="M${f(x-3.2)},${f(y)}L${f(x)},${f(y-8)}L${f(x+3.2)},${f(y)}Z" fill="${W}" stroke="${INK}" stroke-width="1"/>`;};
 const AD1={knurl:20,hole:4},AD2={side:G1,hole:3.6};
-const stackBelow=zr=>segCyl(14,44,3.2,{side:W},-99,zr)+(zr>=52?cone():'')+segCyl(18,31,16,AD1,-99,zr)+segCyl(31,35,8,AD2,-99,zr);
+const stackBelow=zr=>segCyl(18,31,16,AD1,-99,zr)+segCyl(31,35,8,AD2,-99,zr)+segCyl(14,44,3.2,{side:W},35,zr)+(zr>=52?cone():'');
 const stackAbove=zr=>{const lo=zr+2;return segCyl(18,31,16,AD1,lo,99)+segCyl(31,35,8,AD2,lo,99)+segCyl(14,44,3.2,{side:W},Math.max(lo,35),99)+(lo<=48?cone():'');};
 
 // parts: lay = 'u' under the plinth (moves down) or 'o' over it (moves up); o = stagger order; dz = travel
@@ -262,16 +262,17 @@ const sine=x=>(1-Math.cos(Math.PI*clamp(x)))/2;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // timeline: pull back from the close-up, come apart, hold with names, names fade, slow-motion reassembly
 // while the camera pushes in, then a single drops on, the arm swings over, lowers, and it plays
-const T={start:.6,open:3.4,out:1.8,hold:5,fade:.6,slow:5.5,snap:.8,settle:.7,drop:.9,swing:1.8,lower:.6,play:5.5,lift:.5,ret:1.6,away:1};
+const T={start:.6,open:3.4,out:1.8,hold:3.8,fade:.6,slow:4.2,snap:.8,settle:.7,drop:.9,swing:1.8,lower:.6,play:5.5,lift:.5,ret:1.6,away:1};
 // T1 parts start leaving (the camera is still pulling back), T2 apart, T3 names go, T4 reassembly starts,
 // T5 together (slow motion, then a quick snap), T6 record drops, T7 lands, T8 arm over the groove, T9 needle down, T10 film ends
 const T1=T.start,T2=T1+T.open,T3=T2+T.hold,T4=T3+T.fade,T5=T4+T.slow+T.snap,T6=T5+T.settle,T7=T6+T.drop,T8=T7+T.swing,T9=T8+T.lower,T10=T9+T.play,T11=T10+T.lift,T12=T11+T.ret,CYC=T12+T.away;
 const SNAP=.18;   // share of the reassembly left for the quick final snap
+let PMAX=1;       // the progress at which the last part is fully out: reassembly starts there, so something moves at once
 const seg=t=>{if(t<T1)return 0;if(t<T2)return (t-T1)/T.open;if(t<T4)return 1;
-  const u=t-T4;if(u<T.slow)return 1-(1-SNAP)*sine(u/T.slow*.9)/sine(.9);
+  const u=t-T4;if(u<T.slow){const v=u/T.slow;return PMAX-(PMAX-SNAP)*v*(1.2-.2*v);}
   if(u<T.slow+T.snap){const v=(u-T.slow)/T.snap;return SNAP*(1-(.3*v+.7*v*v));}return 0;};
 // the push-in waits until the high parts are nearly home, then moves in one smooth, unbroken stroke
-const ZT0=12.4,ZD=3.8;
+const ZD=3.6,ZT0=T5+.5-ZD;
 const zoomAt=t=>t<T.out?1-sine(t/T.out):t<ZT0?0:sine((t-ZT0)/ZD);   // 0 = wide, 1 = close-up
 const labAt=t=>t<T2?0:t<T3?1:t<T4?1-(t-T3)/T.fade:0;
 const lseqAt=t=>t>=T2&&t<T4?t-T2:null;
@@ -302,6 +303,7 @@ const GB=[0,.16,.26,.32],GS=[.045,.035,.04,.04],DUR={h:.5,m:.42,l:.3},BNC={h:.01
 const quint=x=>x<.5?16*x**5:1-((-2*x+2)**5)/2;
 const CURVE={h:quint,m:ease,l:ease};
 parts.forEach(q=>{const tm=TIM[q.id];if(!tm)return;q.s=GB[tm[0]]+GS[tm[0]]*tm[1];q.d=DUR[tm[2]];q.cv=CURVE[tm[2]];q.bn=BNC[tm[2]];q.w=tm[2];q.grp=tm[0];});
+PMAX=Math.min(1,Math.max(...parts.filter(q=>q.s!==undefined).map(q=>q.s+q.d)));
 // heavy parts start slowly and brake softly; small hardware is quicker and settles with a little bounce
 const ltAt=(q,pp)=>{const x=clamp((pp-q.s)/q.d);return q.cv(x)+(x>0&&x<.18?q.bn*Math.sin(x/.18*Math.PI)*(1-x/.18):0);};
 const ltOf=q=>ltAt(q,p);

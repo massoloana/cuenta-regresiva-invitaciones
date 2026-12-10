@@ -25,8 +25,9 @@ button{width:44px;height:44px;border-radius:50%;border:1.4px solid var(--ink);ba
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 body.rec .ctl{display:none}
 /* the paper: fine tooth plus a faint unevenness, laid over everything like the sheet itself */
-.paper{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.42;
+.paper{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.2;
   background-size:512px 512px}
+.paper.back{opacity:.32}  /* under the drawing: the background carries most of the grain */
 .ctl{z-index:2}
 input[type=range]{-webkit-appearance:none;appearance:none;width:clamp(90px,18vw,180px);height:44px;background:transparent;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:1.4px;background:var(--ink)}
@@ -36,23 +37,24 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 </style>
 </head>
 <body>
+<div class="paper back" aria-hidden="true"></div>
 <svg id="art" viewBox="-300 -462 600 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
   <defs><pattern id="hx" patternUnits="userSpaceOnUse" width="3.2" height="3.2" patternTransform="rotate(45)"><rect width="3.2" height="3.2" fill="#fff"/><line x1="0" y1="0" x2="0" y2="3.2" stroke="#161616" stroke-width=".7"/></pattern></defs>
   <!-- graphite: the same straight lines, but laid down like pencil: ragged edges, pressure that comes and goes along
        each stroke, and the tooth of the paper breaking it up; white fills become the paper colour -->
   <filter id="graphite" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
     <feImage id="roughImg" x="0" y="0" width="128" height="128" preserveAspectRatio="none" result="roughT"/><feTile in="roughT" result="rough"/>
-    <feDisplacementMap in="SourceGraphic" in2="rough" scale="1.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feDisplacementMap in="SourceGraphic" in2="rough" scale=".6" xChannelSelector="R" yChannelSelector="G" result="d"/>
     <feColorMatrix in="d" type="matrix" values=".8 0 0 0 .155  0 .78 0 0 .155  0 0 .73 0 .16  0 0 0 1 0" result="c"/>
     <feImage id="wobImg" x="0" y="0" width="256" height="256" preserveAspectRatio="none" result="wobT"/><feTile in="wobT" result="wob"/>
     <feColorMatrix in="wob" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.5 0 0 0 -.6" result="pa"/>
     <feFlood flood-color="#f4eee1" result="pp"/>
     <feComposite in="pp" in2="pa" operator="in" result="pres"/>
-    <feComposite in="pres" in2="c" operator="arithmetic" k1="-.3" k2=".3" k3="1" k4="0" result="c2"/>
+    <feComposite in="pres" in2="c" operator="arithmetic" k1="-.15" k2=".15" k3="1" k4="0" result="c2"/>
     <feImage id="toothImg" x="0" y="0" width="256" height="256" preserveAspectRatio="none" result="toothT"/><feTile in="toothT" result="tooth"/>
     <feColorMatrix in="tooth" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.8 0 0 0 -.7" result="ta"/>
     <feComposite in="pp" in2="ta" operator="in" result="specks"/>
-    <feComposite in="specks" in2="c2" operator="arithmetic" k1="-.42" k2=".42" k3="1" k4="0" result="g0"/>
+    <feComposite in="specks" in2="c2" operator="arithmetic" k1="-.21" k2=".21" k3="1" k4="0" result="g0"/>
     <feComposite in="g0" in2="d" operator="in"/>
   </filter><g filter="url(#graphite)"><g id="cam"><g id="ul"></g><g id="under"></g><g id="base"></g><g id="ol"></g><g id="over"></g></g><g id="labL"></g></g><g id="lab"></g>
 </svg>
@@ -84,7 +86,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){let b=0;B.forEach(([n,g],k)=>{b+=[.55,.3,.15][k]*val(g,n,i/N*n,j/N*n);});
       const gr=(rnd()+rnd()+rnd())/3,ga=Math.max(0,.9*gr-.28),ba=Math.max(0,.55*b-.2),al=1-(1-ga)*(1-ba),o=(j*N+i)*4;
       im.data[o]=110;im.data[o+1]=99;im.data[o+2]=80;im.data[o+3]=al*255;}
-    x.putImageData(im,0,0);document.querySelector('.paper').style.backgroundImage=`url(${c.toDataURL()})`;})();
+    x.putImageData(im,0,0);const u=`url(${c.toDataURL()})`;document.querySelectorAll('.paper').forEach(e=>e.style.backgroundImage=u);})();
   document.getElementById('wobImg').setAttribute('href',wob);document.getElementById('toothImg').setAttribute('href',tooth);})();
 const INK='#161616',W='#ffffff',G1='#e6e6e6',G2='#c4c4c4',G3='#9a9a9a',G4='#666666';
 const th=-14*Math.PI/180,c=Math.cos(th),s=Math.sin(th),k=.5;

@@ -26,7 +26,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 body.rec .ctl{display:none}
 /* the paper: fine tooth plus a faint unevenness, laid over everything like the sheet itself */
 .paper{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.55;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='360'><filter id='n' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .38  0 0 0 0 .31  .9 0 0 0 -.28'/></filter><filter id='b' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='2' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .4  .5 0 0 0 -.18'/></filter><rect width='100%' height='100%' filter='url(%23b)'/><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+  background-size:512px 512px}
 .ctl{z-index:2}
 input[type=range]{-webkit-appearance:none;appearance:none;width:clamp(90px,18vw,180px);height:44px;background:transparent;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:1.4px;background:var(--ink)}
@@ -78,6 +78,13 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
   const wob=tex((i,j)=>{let r=0,g=0;L.forEach(([n,a,b],k)=>{const w=k?.35:.65;r+=w*val(a,n,i/S*n,j/S*n);g+=w*val(b,n,i/S*n,j/S*n);});return [r*255,g*255,128];});
   const tooth=tex(()=>{const v=(rnd()+rnd())/2*255;return [v,v,v];});
   const rough=tex(()=>[rnd()*255,rnd()*255,128]);document.getElementById('roughImg').setAttribute('href',rough);
+  // the paper's tooth and its faint unevenness, both seamless (periodic), so no tile edges ever show
+  (()=>{const N=1024,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N);
+    const B=[[4,lat(4)],[8,lat(8)],[16,lat(16)]];
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){let b=0;B.forEach(([n,g],k)=>{b+=[.55,.3,.15][k]*val(g,n,i/N*n,j/N*n);});
+      const gr=(rnd()+rnd()+rnd())/3,ga=Math.max(0,.9*gr-.28),ba=Math.max(0,.55*b-.2),al=1-(1-ga)*(1-ba),o=(j*N+i)*4;
+      im.data[o]=110;im.data[o+1]=99;im.data[o+2]=80;im.data[o+3]=al*255;}
+    x.putImageData(im,0,0);document.querySelector('.paper').style.backgroundImage=`url(${c.toDataURL()})`;})();
   document.getElementById('wobImg').setAttribute('href',wob);document.getElementById('toothImg').setAttribute('href',tooth);})();
 const INK='#161616',W='#ffffff',G1='#e6e6e6',G2='#c4c4c4',G3='#9a9a9a',G4='#666666';
 const th=-14*Math.PI/180,c=Math.cos(th),s=Math.sin(th),k=.5;

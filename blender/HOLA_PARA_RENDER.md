@@ -11,11 +11,11 @@ Está pensada para sumar esta animación como tramos nuevos para Juani y Uge.
 | `blender/hola_vidrio.blend` | Escena fija ya armada, solo para mirar o abrir en Blender. Para renderizar conviene usar el script. |
 | `blender/hola_vidrio*.png` | Renders fijos de referencia. |
 
-Está probado en Blender 4.2.23 y 5.0.1 en modo background. Los nodos usan 5.2.1. La única diferencia entre versiones (cómo se guardan las curvas de animación) ya está resuelta en `iter_fcurves`.
+Está probado en Blender 4.2.23, 5.0.1 y 5.2.1 (la misma versión que los nodos) en modo background. Los nodos usan 5.2.1. La única diferencia entre versiones (cómo se guardan las curvas de animación) ya está resuelta en `iter_fcurves`.
 
 ## Animación
 
-- 300 cuadros a 24 fps (12,5 s), 1080×1080 por defecto. Fondo rosa empolvado.
+- 300 cuadros a 24 fps (12,5 s), **vertical 1080×1920** (historia) por defecto. Fondo rosa empolvado. Para cuadrado, `VERTICAL = False` en el script.
 - Las letras son de vidrio pesado y caen del cielo con un ritmo irregular (H… O.L… A). La A cae desde más alto, como remate.
   - Mientras caen giran un poco y se enderezan justo al tocar el piso. Rebotan poco, se aplastan apenas y le dan un empujoncito a la letra anterior.
   - En cada impacto saltan gotitas de vidrio.
@@ -39,18 +39,18 @@ blender -b -P hola_vidrio.py -- --animar --gpu --frames 1 150 --render-anim cuad
   - `--res W H`: resolución.
   - `--mp4 salida.mp4`: video directo en lugar de PNG.
   - `--save x.blend`: guarda la escena.
-- Para formato vertical de historia: `--res 1080 1920`. Puede hacer falta acercar la cámara, porque hoy está encuadrada para cuadrado.
 
-## Tramos sugeridos
+## Pedido
 
-| Tramo | Quién | Cuadros |
-|---|---|---|
-| `hola_a` | Juani (RTX 3080) | 1–170 |
-| `hola_b` | Uge | 171–300 |
+**Uge renderiza todo, cuadros 1–300** (pedido de Ana, diciembre 2026):
 
-Si solo renderiza uno, `hola_completo` con 1–300. Los cuadros del cristal (desde el 116) tardan alrededor de 40 % más que los del rosa. Los primeros cuadros (1–~20) son más rápidos porque todavía no hay letras en cuadro.
+```
+blender -b -P hola_vidrio.py -- --animar --gpu --render-anim cuadros/
+```
 
-**Tiempos de referencia:** en la nube, con CPU de 4 núcleos, un cuadro a 1080×1080 y 256 muestras tarda unos 7–9 minutos. En una RTX 3080 con OptiX debería tardar alrededor de 30–60 s por cuadro, unos 3,5–5,5 h por los 300 cuadros. Si hace falta acelerar, `--muestras 128` se ve casi igual con el denoiser.
+Los cuadros del cristal (desde el 116) tardan alrededor de 40 % más que los del rosa. Los primeros (1–~20) son más rápidos porque todavía no hay letras en cuadro.
+
+**Tiempos de referencia:** en la nube, con CPU de 4 núcleos, un cuadro a 1080×1080 y 256 muestras tarda unos 7–9 minutos (en vertical 1080×1920, alrededor de 1,8 veces más). En una RTX 3080 con OptiX debería tardar alrededor de 30–60 s por cuadro, unos 6–10 h por los 300 cuadros en vertical; depende de la placa de Uge. Si hace falta acelerar, `--muestras 128` se ve casi igual con el denoiser.
 
 ## Unir el resultado
 
@@ -67,7 +67,3 @@ ffmpeg -f concat -safe 0 -i lista.txt -c copy hola_vidrio.mp4
 ```
 
 donde `lista.txt` tiene `file 'hola_a.mp4'` y `file 'hola_b.mp4'`, una por línea.
-
-## Pendiente o a decidir con Ana
-
-- Formato final: cuadrado (actual) o vertical para historia.

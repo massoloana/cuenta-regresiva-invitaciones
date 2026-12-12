@@ -31,6 +31,7 @@ ABSORCION = (1.0, 0.40, 0.68, 1.0)  # color que toma en las partes gruesas
 DENSIDAD = 2.2                      # cuánto se tiñe en lo grueso
 FONDO = (0.86, 0.58, 0.66, 1.0)      # piso/fondo: rosa empolvado (deja ver el cristal)
 EXPOSICION = -0.5
+VERTICAL = True          # True = 1080×1920 (historia); False = cuadrado 1080×1080
 LUZ_FONDO = 0.30         # brillo propio del estudio (pared lejana)
 SOL_SOMBRAS = 9.0        # fuerza de la luz que marca las sombras
 GIRO_PALABRA = 0.0       # 0 = de frente; 45 = diagonal; 90 = de perfil
@@ -855,6 +856,8 @@ def crear_escena(letras):
     # Cámara
     cam_data = bpy.data.cameras.new("cam")
     cam_data.lens = 62 if GIRO_PALABRA < 30 else 80
+    if VERTICAL:  # mismo ancho de cuadro que en cuadrado: lente más abierta
+        cam_data.lens *= 1080 / 1920
     cam = bpy.data.objects.new("cam", cam_data)
     # Centro de la palabra y cámara girada CAMARA_ANGULO grados alrededor de ella
     xs = [(o.matrix_world @ o.data.vertices[i].co).x for o in letras
@@ -885,7 +888,7 @@ def crear_escena(letras):
     scene.cycles.caustics_reflective = False
     scene.cycles.caustics_refractive = False
     scene.render.resolution_x = 1080
-    scene.render.resolution_y = 1080
+    scene.render.resolution_y = 1920 if VERTICAL else 1080
     scene.view_settings.view_transform = "Khronos PBR Neutral"  # conserva el color de los brillos
     scene.view_settings.exposure = EXPOSICION
 
